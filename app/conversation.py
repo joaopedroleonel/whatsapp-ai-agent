@@ -30,7 +30,8 @@ def unanswered(messages, seen=None):
 async def wait_sent(tab, before):
     known = {m["id"] for m in before}
     for _ in range(SEND_WAIT * 4):
-        if any(m["fromMe"] and m["id"] not in known for m in await read_messages(tab)):
-            return True
+        sent = [m for m in await read_messages(tab) if m["fromMe"] and m["id"] not in known]
+        if sent:
+            return sent[-1]["id"]
         await asyncio.sleep(0.25)
-    return False
+    return None

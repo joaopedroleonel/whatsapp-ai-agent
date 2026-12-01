@@ -159,6 +159,16 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 - `Janela do navegador minimizada` avisa que o WhatsApp está mostrando só a última mensagem de cada conversa (veja Limitações).
 - As cores são desligadas quando a saída não é um terminal ou quando `NO_COLOR` está definido. Para salvar em arquivo: `python app/main.py 2> agent.log`.
 
+## Dados guardados
+
+As mensagens que o agente lê ficam em um banco SQLite, `app/data/agent.db`, fora do Git. Com ele:
+
+- a IA recebe as **últimas 30 mensagens** da conversa como histórico, mesmo as que já saíram da tela;
+- um áudio transcrito não é ouvido de novo, nem depois de reiniciar, e no histórico aparece a transcrição;
+- o agente sabe quais respostas foram dele. Uma resposta mandada por uma pessoa pelo celular chega à IA como `[atendente humano] …`.
+
+Só fica guardado **texto**: o texto das mensagens, as transcrições e as marcações (`[imagem] legenda`, `[documento: nome.pdf]`…). Áudio e imagem nunca são gravados. Ainda assim, são dados pessoais dos clientes (LGPD). Por enquanto não há limpeza automática: para apagar tudo, feche o agente e apague o arquivo `app/data/agent.db`.
+
 ## Estrutura
 
 ```
@@ -175,6 +185,7 @@ app/
 ├── voice.py          # toca a mensagem de voz e pega o áudio da memória do navegador
 ├── transcribe.py     # transcrição local com faster-whisper
 ├── media.py          # marca os tipos de mensagem e anexa as imagens ao pedido
+├── store.py          # banco SQLite com o texto das conversas (app/data/agent.db)
 ├── ai.py             # monta as mensagens e chama a IA
 ├── js/               # scripts executados dentro do WhatsApp Web
 │   └── selectors.js  # seletores da página, pelos rótulos de acessibilidade (ARIA)
@@ -186,7 +197,8 @@ app/
 - **WhatsApp em português.** Os elementos da página são encontrados pelos rótulos de acessibilidade, como "Você:", "mensagem não lida" e "Mensagem de voz", que dependem do idioma. Em outro idioma, o agente não funciona. O texto das mensagens e o painel da conversa, que não têm rótulo de acessibilidade, usam `data-testid="selectable-text"`, `data-pre-plain-text` e `#main`.
 - **Não minimize a janela do navegador do agente.** Ela pode ficar atrás de outras janelas, mas minimizada faz o WhatsApp mostrar só a última mensagem de cada conversa, e a IA perde o histórico.
 - **Só as conversas visíveis na lista** (cerca de 20) são verificadas, porque o WhatsApp Web só desenha as que aparecem na tela.
-- **O histórico enviado para a IA** é o que está carregado na conversa aberta. Em conversas longas, as mensagens mais antigas ficam de fora.
+- **O histórico enviado para a IA** vem do banco: só entram as mensagens que o agente já viu na tela em algum momento. As mensagens anteriores à primeira vez que ele abriu a conversa ficam de fora.
+- **As conversas são identificadas pelo nome** que aparece na lista. Se o contato for renomeado, o histórico antigo fica com o nome anterior.
 - **Pensado para conversas individuais.** Grupos não são tratados de forma especial.
 - **Atende uma conversa por vez** e uma por ciclo de verificação.
 - **Depende da estrutura da página do WhatsApp Web.** Se o WhatsApp mudar a página, os seletores em `app/js/` podem precisar de ajuste.

@@ -8,6 +8,7 @@ from browser import load_js, run_js
 from config import VOICE_TRANSCRIBE
 from keyboard import click
 from log import elapsed_ms, get_logger
+from store import known_texts
 from transcribe import transcribe
 
 MAX_WAIT = 120
@@ -15,7 +16,6 @@ LOAD_TIMEOUT = 20
 AUTOPLAY_WAIT = 2
 
 log = get_logger("voice")
-transcripts = {}
 used_sources = []
 
 
@@ -92,11 +92,12 @@ async def listen(tab, voices):
 
 
 async def fill_voice(tab, messages, pending):
+    voices = [m for m in messages if m["kind"] == "voice"]
+    known = known_texts([m["id"] for m in voices])
     pending_ids = {m["id"] for m in pending}
-    new = [m for m in messages if m["kind"] == "voice" and m["id"] in pending_ids and m["id"] not in transcripts]
+    new = [m for m in voices if m["id"] in pending_ids and m["id"] not in known]
     if VOICE_TRANSCRIBE and new:
-        transcripts.update(zip((m["id"] for m in new), await listen(tab, new)))
-    for m in messages:
-        if m["kind"] == "voice":
-            text = transcripts.get(m["id"])
-            m["text"] = f"[áudio] {text}" if text else "[áudio sem transcrição]" if m["id"] in transcripts else "[áudio]"
+        for m, text in zip(new, await listen(tab, new)):
+            known[m["id"]] = f"[áudio] {text}" if text else "[áudio sem transcrição]"
+    for m in voices:
+        m["text"] = known.get(m["id"], "[áudio]")

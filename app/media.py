@@ -22,7 +22,7 @@ def describe(messages):
             m["text"] = f"[contato: {m['text']}]"
         elif kind in LABELS:
             m["text"] = f"{LABELS[kind]} {m['text']}".strip()
-        if m.get("quote"):
+        if m.get("quote") and not m["text"].startswith("[respondendo a:"):
             m["text"] = f'[respondendo a: "{m["quote"]}"] {m["text"]}'
 
 

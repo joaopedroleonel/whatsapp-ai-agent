@@ -13,7 +13,8 @@ MARKERS = """
 Sobre as mensagens do cliente: "[áudio] ..." é a transcrição de uma mensagem de voz. "[imagem]" vem com a imagem anexada \
 quando ela é nova. "[vídeo]", "[documento: ...]", "[figurinha]", "[localização]", "[contato: ...]" e "[mensagem não \
 suportada]" você não consegue abrir; se o conteúdo importar, diga isso ao cliente e peça para ele escrever. \
-"[respondendo a: ...]" mostra a mensagem que o cliente citou."""
+"[respondendo a: ...]" mostra a mensagem que o cliente citou. Respostas marcadas "[atendente humano]" foram escritas \
+por uma pessoa da empresa, não por você; mantenha o que ela disse."""
 INSTRUCTIONS = (Path(__file__).parent / "prompts" / "instructions.md").read_text(encoding="utf-8").rstrip() + "\n" + MARKERS
 SENDER_PREFIX = re.compile(rf"^\s*\*?\[{re.escape(SENDER_NAME)}\]\*?[:\s]*") if SENDER_NAME else None
 
@@ -27,9 +28,21 @@ def strip_sender(text):
     return text
 
 
+def by_human(message):
+    return message["fromMe"] and not message.get("byAgent") and not (SENDER_PREFIX and SENDER_PREFIX.match(message["text"]))
+
+
+def history_turn(message):
+    if not message["fromMe"]:
+        return "user", message["text"]
+    if by_human(message):
+        return "assistant", f"[atendente humano] {message['text']}"
+    return "assistant", strip_sender(message["text"])
+
+
 def build_messages(history, pending, images=()):
     messages = [{"role": "system", "content": INSTRUCTIONS}]
-    turns = [("assistant", strip_sender(m["text"])) if m["fromMe"] else ("user", m["text"]) for m in history]
+    turns = [history_turn(m) for m in history]
     turns += [("user", m["text"]) for m in pending]
     for role, text in turns:
         if messages[-1]["role"] == role:

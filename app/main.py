@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 
 from openai import APIError
 
+import store
 from ai import reply
 from browser import start_whatsapp
 from config import AI_BASE_URL, AI_MODEL, SENDER_NAME, VOICE_TRANSCRIBE
@@ -24,12 +25,12 @@ log = get_logger("main")
 async def handle_chat(tab, chat):
     await open_chat(tab, chat)
     try:
-        return await answer_rounds(tab)
+        return await answer_rounds(tab, chat["name"])
     finally:
         await close_chat(tab)
 
 
-async def answer_rounds(tab):
+async def answer_rounds(tab, chat):
     answered = sent = rounds = 0
     seen = None
     while True:
@@ -45,9 +46,9 @@ async def answer_rounds(tab):
             log.info("Mensagens novas após a resposta", pendentes=len(pending), rodada=rounds)
         await fill_voice(tab, messages, pending)
         describe(messages)
+        store.save(chat, messages)
         images = await attach_images(tab, pending)
-        pending_ids = {m["id"] for m in pending}
-        answer = await reply([m for m in messages if m["id"] not in pending_ids], pending, images)
+        answer = await reply(store.history(chat, {m["id"] for m in pending}), pending, images)
         answered += len(pending)
         seen = (seen or set()) | {m["id"] for m in messages}
         if not answer:
@@ -56,9 +57,11 @@ async def answer_rounds(tab):
         text = prepare(f"*[{SENDER_NAME}]*\n{answer}" if SENDER_NAME else answer)
         await type_text(tab, text)
         await press(tab, "Enter")
-        if not await wait_sent(tab, messages):
+        sent_id = await wait_sent(tab, messages)
+        if not sent_id:
             log.warning("Envio não confirmado", detalhe="parando para evitar resposta duplicada")
             break
+        store.mark_sent(chat, sent_id, text)
         sent += len(text)
         await asyncio.sleep(linger())
     return answered, sent, rounds

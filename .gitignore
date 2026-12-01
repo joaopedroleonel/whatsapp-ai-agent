@@ -1,6 +1,7 @@
 .venv/
 .env
 app/browser-profile/
+app/data/
 app/prompts/*
 !app/prompts/.gitkeep
 __pycache__/
