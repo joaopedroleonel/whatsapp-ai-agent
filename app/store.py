@@ -1,9 +1,10 @@
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 DB_PATH = Path(__file__).parent / "data" / "agent.db"
 HISTORY_LIMIT = 30
+RETENTION_DAYS = 90
 UNPROCESSED = ("", "[áudio]")
 
 SCHEMA = """
@@ -62,6 +63,14 @@ def known_texts(ids):
         [*ids, *UNPROCESSED],
     )
     return dict(rows.fetchall())
+
+
+def purge_inactive(days=RETENTION_DAYS):
+    cutoff = (datetime.now() - timedelta(days=days)).isoformat(timespec="seconds")
+    with db:
+        chats = [row[0] for row in db.execute("SELECT chat FROM messages GROUP BY chat HAVING MAX(stored_at) < ?", (cutoff,))]
+        db.executemany("DELETE FROM messages WHERE chat = ?", [(chat,) for chat in chats])
+    return len(chats)
 
 
 def history(chat, exclude_ids=(), limit=HISTORY_LIMIT):

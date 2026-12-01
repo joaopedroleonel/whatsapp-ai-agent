@@ -18,6 +18,7 @@ from transcribe import preload
 from voice import fill_voice
 
 MAX_ROUNDS = 5
+PURGE_INTERVAL = 24 * 60 * 60
 
 log = get_logger("main")
 
@@ -102,16 +103,26 @@ def next_due(chats, due_at):
     return min(ready, key=lambda c: due_at[c["name"]]) if ready else None
 
 
+def purge():
+    removed = store.purge_inactive()
+    if removed:
+        log.info("Conversas antigas apagadas", quantidade=removed, inativas_dias=store.RETENTION_DAYS)
+    return perf_counter()
+
+
 async def main():
     setup_logging()
     log.info("Iniciando", modelo=AI_MODEL, api=urlparse(AI_BASE_URL).netloc, audio=VOICE_TRANSCRIBE)
     if VOICE_TRANSCRIBE:
         preload()
+    last_purge = purge()
     browser, tab = await start_whatsapp()
     log.info("WhatsApp Web pronto", dica="feche o navegador ou aperte Ctrl+C para sair")
     due_at = {}
     try:
         while not browser.stopped:
+            if perf_counter() - last_purge > PURGE_INTERVAL:
+                last_purge = purge()
             chats = await get_unread_chats(tab)
             log.debug("Verificação", nao_lidas=len(chats))
             chat = next_due(chats, due_at)

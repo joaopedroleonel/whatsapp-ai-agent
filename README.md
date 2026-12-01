@@ -167,7 +167,9 @@ As mensagens que o agente lê ficam em um banco SQLite, `app/data/agent.db`, for
 - um áudio transcrito não é ouvido de novo, nem depois de reiniciar, e no histórico aparece a transcrição;
 - o agente sabe quais respostas foram dele. Uma resposta mandada por uma pessoa pelo celular chega à IA como `[atendente humano] …`.
 
-Só fica guardado **texto**: o texto das mensagens, as transcrições e as marcações (`[imagem] legenda`, `[documento: nome.pdf]`…). Áudio e imagem nunca são gravados. Ainda assim, são dados pessoais dos clientes (LGPD). Por enquanto não há limpeza automática: para apagar tudo, feche o agente e apague o arquivo `app/data/agent.db`.
+Só fica guardado **texto**: o texto das mensagens, as transcrições e as marcações (`[imagem] legenda`, `[documento: nome.pdf]`…). Áudio e imagem nunca são gravados. Ainda assim, são dados pessoais dos clientes (LGPD).
+
+**Limpeza automática:** uma conversa é apagada do banco quando fica **90 dias sem nenhuma mensagem nova**. A limpeza roda ao iniciar o agente e depois uma vez por dia, e registra `Conversas antigas apagadas` no log. O prazo fica em `RETENTION_DAYS`, em `app/store.py`. Ela só apaga do banco: a conversa continua no WhatsApp. Para apagar tudo de uma vez, feche o agente e apague o arquivo `app/data/agent.db`.
 
 ## Estrutura
 
