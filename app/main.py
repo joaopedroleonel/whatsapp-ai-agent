@@ -11,6 +11,7 @@ from conversation import read_messages, unanswered, wait_sent
 from human import linger, poll_interval, reaction_delay
 from keyboard import prepare, press, type_text
 from log import chat_context, elapsed_ms, get_logger, setup_logging
+from media import attach_images, describe
 from navigation import close_chat, get_unread_chats, open_chat
 from transcribe import preload
 from voice import fill_voice
@@ -43,8 +44,10 @@ async def answer_rounds(tab):
         if rounds > 1:
             log.info("Mensagens novas após a resposta", pendentes=len(pending), rodada=rounds)
         await fill_voice(tab, messages, pending)
+        describe(messages)
+        images = await attach_images(tab, pending)
         pending_ids = {m["id"] for m in pending}
-        answer = await reply([m for m in messages if m["id"] not in pending_ids], pending)
+        answer = await reply([m for m in messages if m["id"] not in pending_ids], pending, images)
         answered += len(pending)
         seen = (seen or set()) | {m["id"] for m in messages}
         if not answer:

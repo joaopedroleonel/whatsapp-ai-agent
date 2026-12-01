@@ -93,10 +93,10 @@ async def listen(tab, voices):
 
 async def fill_voice(tab, messages, pending):
     pending_ids = {m["id"] for m in pending}
-    new = [m for m in messages if m.get("voice") and m["id"] in pending_ids and m["id"] not in transcripts]
+    new = [m for m in messages if m["kind"] == "voice" and m["id"] in pending_ids and m["id"] not in transcripts]
     if VOICE_TRANSCRIBE and new:
         transcripts.update(zip((m["id"] for m in new), await listen(tab, new)))
     for m in messages:
-        if m.get("voice"):
+        if m["kind"] == "voice":
             text = transcripts.get(m["id"])
             m["text"] = f"[áudio] {text}" if text else "[áudio sem transcrição]" if m["id"] in transcripts else "[áudio]"

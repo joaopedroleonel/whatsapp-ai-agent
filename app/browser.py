@@ -49,10 +49,10 @@ def load_js(name):
 async def run_js(tab, script, /, **args):
     start = perf_counter()
     wrapped = (
-        f"(() => {{ const ARGS = {json.dumps(args)};\n{load_js('selectors.js')}\n"
-        f"return JSON.stringify((() => {{\n{load_js(script)}\n}})()); }})()"
+        f"(async () => {{ const ARGS = {json.dumps(args)};\n{load_js('selectors.js')}\n"
+        f"return JSON.stringify(await (async () => {{\n{load_js(script)}\n}})()); }})()"
     )
-    result = await tab.evaluate(wrapped, return_by_value=True)
+    result = await tab.evaluate(wrapped, await_promise=True, return_by_value=True)
     if not isinstance(result, str):
         raise RuntimeError(f"Falha ao executar {script}: {result}")
     log.debug("JS executado", script=script, ms=elapsed_ms(start))

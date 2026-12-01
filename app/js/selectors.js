@@ -5,13 +5,19 @@ const SELECTORS = {
   selected: '[aria-selected="true"]',
   popup: '[role="dialog"], [aria-modal="true"]',
   message: '[role="row"] > [data-id]',
+  summary: '[aria-label]',
   mine: '[aria-label="Você:"]',
+  quote: '[aria-label="Mensagem citada"]',
   voice: '[aria-label="Mensagem de voz"]',
   voicePlay: 'button[aria-label*="mensagem de voz" i]',
   voiceSlider: '[role="slider"][aria-valuemax]',
+  image: '[aria-label="Abrir imagem"]',
+  location: '[aria-label="Abrir localização no mapa"]',
   chatOpen: '#main',
   header: '[data-pre-plain-text]',
-  text: '[data-testid="selectable-text"]',
+  text: '[data-testid~="selectable-text"]',
+  sticker: '[data-testid="sticker-container"]',
+  contact: '[data-testid="vcard-msg"]',
 };
 
 const query = (key, root = document) => root.querySelector(SELECTORS[key]);

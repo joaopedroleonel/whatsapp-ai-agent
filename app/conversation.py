@@ -20,12 +20,10 @@ def unanswered(messages, seen=None):
         pending = [m for m in messages if not m["fromMe"] and m["id"] not in seen]
     log.debug("Mensagens lidas", mensagens=len(messages), pendentes=len(pending))
     for m in pending:
-        if m.get("voice"):
-            log.debug("Áudio pendente", duracao_s=m["duration"])
-        elif m["text"]:
-            log.debug("Mensagem pendente", texto=m["text"])
+        if m["kind"] == "other":
+            log.warning("Mensagem de tipo desconhecido", hora=m["time"], detalhe="vai para a IA como [mensagem não suportada]")
         else:
-            log.warning("Mensagem sem texto", detalhe="provavelmente mídia; vai vazia para a IA")
+            log.debug("Mensagem pendente", hora=m["time"], tipo=m["kind"], texto=m["text"], duracao_s=m.get("duration"))
     return pending
 
 

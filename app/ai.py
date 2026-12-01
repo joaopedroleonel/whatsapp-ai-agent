@@ -2,14 +2,19 @@ import re
 from pathlib import Path
 from time import perf_counter
 
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, BadRequestError
 
 from config import AI_API_KEY, AI_BASE_URL, AI_EXTRA_BODY, AI_MAX_TOKENS, AI_MODEL, SENDER_NAME
 from log import elapsed_ms, get_logger
 
 TEMPERATURE = 0.2
 TIMEOUT = 60
-INSTRUCTIONS = (Path(__file__).parent / "prompts" / "instructions.md").read_text(encoding="utf-8")
+MARKERS = """
+Sobre as mensagens do cliente: "[áudio] ..." é a transcrição de uma mensagem de voz. "[imagem]" vem com a imagem anexada \
+quando ela é nova. "[vídeo]", "[documento: ...]", "[figurinha]", "[localização]", "[contato: ...]" e "[mensagem não \
+suportada]" você não consegue abrir; se o conteúdo importar, diga isso ao cliente e peça para ele escrever. \
+"[respondendo a: ...]" mostra a mensagem que o cliente citou."""
+INSTRUCTIONS = (Path(__file__).parent / "prompts" / "instructions.md").read_text(encoding="utf-8").rstrip() + "\n" + MARKERS
 SENDER_PREFIX = re.compile(rf"^\s*\*?\[{re.escape(SENDER_NAME)}\]\*?[:\s]*") if SENDER_NAME else None
 
 client = AsyncOpenAI(base_url=AI_BASE_URL, api_key=AI_API_KEY, timeout=TIMEOUT)
@@ -22,7 +27,7 @@ def strip_sender(text):
     return text
 
 
-def build_messages(history, pending):
+def build_messages(history, pending, images=()):
     messages = [{"role": "system", "content": INSTRUCTIONS}]
     turns = [("assistant", strip_sender(m["text"])) if m["fromMe"] else ("user", m["text"]) for m in history]
     turns += [("user", m["text"]) for m in pending]
@@ -31,16 +36,29 @@ def build_messages(history, pending):
             messages[-1]["content"] += f"\n{text}"
         else:
             messages.append({"role": role, "content": text})
+    if images:
+        text = messages[-1]["content"]
+        messages[-1]["content"] = [{"type": "text", "text": text}] + [{"type": "image_url", "image_url": {"url": url}} for url in images]
     return messages
 
 
-async def reply(history, pending):
-    messages = build_messages(history, pending)
-    log.debug("Chamando a IA", mensagens_enviadas=len(messages))
-    start = perf_counter()
-    response = await client.chat.completions.create(
+async def complete(messages):
+    return await client.chat.completions.create(
         model=AI_MODEL, messages=messages, temperature=TEMPERATURE, max_tokens=AI_MAX_TOKENS, extra_body=AI_EXTRA_BODY,
     )
+
+
+async def reply(history, pending, images=()):
+    messages = build_messages(history, pending, images)
+    log.debug("Chamando a IA", mensagens_enviadas=len(messages), imagens=len(images))
+    start = perf_counter()
+    try:
+        response = await complete(messages)
+    except BadRequestError as e:
+        if not images:
+            raise
+        log.warning("Imagem não aceita pela IA", detalhe=str(e)[:200])
+        response = await complete(build_messages(history, pending))
     choice = response.choices[0]
     answer = strip_sender((choice.message.content or "").strip()).strip()
     usage = response.usage
