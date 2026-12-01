@@ -146,7 +146,8 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 - `ms` é a duração da etapa. `rodadas` é quantas respostas foram enviadas no atendimento (mais de 1 quando o cliente escreveu de novo enquanto a resposta era digitada). `tokens_in`/`tokens_out` vêm do provedor, quando ele informa. `fim=length` indica resposta cortada pelo `AI_MAX_TOKENS`, e gera um aviso.
 - Áudios geram `Ouvindo áudio` (duração e velocidade) e `Áudio transcrito` (tempo de transcrição). Se algo falhar, aparece `Áudio não transcrito`, e a IA recebe `[áudio sem transcrição]`.
 - Em `INFO` só aparecem metadados. O texto das mensagens dos clientes, das transcrições e das respostas da IA aparece **só em `DEBUG`**, junto com as execuções de JS e as verificações periódicas. Cuidado ao guardar ou compartilhar logs em `DEBUG`: são dados pessoais (LGPD).
-- Ao abrir o WhatsApp e a primeira conversa, o agente confere se encontra os elementos da página e registra `Seletores OK`. Se o WhatsApp mudar o site, aparece `Seletor reserva em uso` / `Seletores usando reserva` (um seletor reserva assumiu; continua funcionando, mas vale atualizar `app/js/selectors.js`) ou `Seletores não encontrados` (o agente vai falhar).
+- Ao abrir o WhatsApp e a primeira conversa, o agente confere se encontra os elementos da página e registra `Seletores OK`. Se o WhatsApp mudar o site, aparece `Seletores não encontrados` com os elementos que sumiram; é preciso atualizar `app/js/selectors.js`.
+- `Janela do navegador minimizada` avisa que o WhatsApp está mostrando só a última mensagem de cada conversa (veja Limitações).
 - As cores são desligadas quando a saída não é um terminal ou quando `NO_COLOR` está definido. Para salvar em arquivo: `python app/main.py 2> agent.log`.
 
 ## Estrutura
@@ -166,13 +167,14 @@ app/
 ├── transcribe.py     # transcrição local com faster-whisper
 ├── ai.py             # monta as mensagens e chama a IA
 ├── js/               # scripts executados dentro do WhatsApp Web
-│   └── selectors.js  # seletores da página: acessibilidade (ARIA) primeiro, data-testid como reserva
+│   └── selectors.js  # seletores da página, pelos rótulos de acessibilidade (ARIA)
 └── prompts/          # instructions.md (não versionado)
 ```
 
 ## Limitações
 
-- **WhatsApp em português.** Alguns rótulos de acessibilidade ("Você:", "mensagem não lida", "Mensagem de voz") dependem do idioma. Em outros idiomas, o agente usa os seletores reserva e avisa no log, e a detecção de áudios pode não funcionar.
+- **WhatsApp em português.** Os elementos da página são encontrados pelos rótulos de acessibilidade, como "Você:", "mensagem não lida" e "Mensagem de voz", que dependem do idioma. Em outro idioma, o agente não funciona. O texto das mensagens e o painel da conversa, que não têm rótulo de acessibilidade, usam `data-testid="selectable-text"`, `data-pre-plain-text` e `#main`.
+- **Não minimize a janela do navegador do agente.** Ela pode ficar atrás de outras janelas, mas minimizada faz o WhatsApp mostrar só a última mensagem de cada conversa, e a IA perde o histórico.
 - **Só as conversas visíveis na lista** (cerca de 20) são verificadas, porque o WhatsApp Web só desenha as que aparecem na tela.
 - **O histórico enviado para a IA** é o que está carregado na conversa aberta. Em conversas longas, as mensagens mais antigas ficam de fora.
 - **Pensado para conversas individuais.** Grupos não são tratados de forma especial.

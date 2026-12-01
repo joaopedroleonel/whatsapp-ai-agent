@@ -12,5 +12,6 @@ return {
   target: position(target),
   selectedName: selected ? nameOf(selected) : null,
   chatOpen: has('chatOpen', document),
+  hidden: document.visibilityState === 'hidden',
   popup: popup ? (popup.innerText || '').trim().split('\n')[0].slice(0, 60) || 'untitled' : null,
 };

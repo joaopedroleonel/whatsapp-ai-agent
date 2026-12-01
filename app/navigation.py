@@ -63,6 +63,8 @@ async def open_chat(tab, chat):
         if state["chatOpen"] and state["selectedName"] == name:
             await asyncio.sleep(1)
             log.info("Conversa aberta", tabs=tabs, setas=arrows, ms=elapsed_ms(start))
+            if state["hidden"]:
+                log.warning("Janela do navegador minimizada", detalhe="o WhatsApp mostra só a última mensagem; não minimize")
             await check_selectors(tab, "conversa")
             return
         await asyncio.sleep(0.25)

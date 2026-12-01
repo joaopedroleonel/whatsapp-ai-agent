@@ -21,11 +21,11 @@ def unanswered(messages, seen=None):
     log.debug("Mensagens lidas", mensagens=len(messages), pendentes=len(pending))
     for m in pending:
         if m.get("voice"):
-            log.debug("Áudio pendente", hora=m["time"], duracao_s=m["duration"])
+            log.debug("Áudio pendente", duracao_s=m["duration"])
         elif m["text"]:
-            log.debug("Mensagem pendente", hora=m["time"], texto=m["text"])
+            log.debug("Mensagem pendente", texto=m["text"])
         else:
-            log.warning("Mensagem sem texto", hora=m["time"], detalhe="provavelmente mídia; vai vazia para a IA")
+            log.warning("Mensagem sem texto", detalhe="provavelmente mídia; vai vazia para a IA")
     return pending
 
 

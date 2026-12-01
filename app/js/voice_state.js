@@ -1,4 +1,4 @@
-const bubble = queryAll('message', query('chatOpen') || document).find((b) => (b.dataset.id || b.dataset.testid) === ARGS.id);
+const bubble = queryAll('message', query('chatOpen') || document).find((b) => b.dataset.id === ARGS.id);
 const button = bubble && query('voicePlay', bubble);
 if (!button) return null;
 button.scrollIntoView({block: 'nearest'});

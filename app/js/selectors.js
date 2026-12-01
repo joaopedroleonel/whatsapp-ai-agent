@@ -1,38 +1,20 @@
 const SELECTORS = {
-  chatRow: ['[role="grid"] [role="row"]', '[data-testid^="list-item-"]'],
-  rowName: ['[data-testid="cell-frame-title"] span[title]', '[role="gridcell"] span[title]'],
-  unreadBadge: ['[aria-label*="não lida" i]', '[data-testid="icon-unread-count"]'],
-  selected: ['[aria-selected="true"]'],
-  chatOpen: ['#main', '[data-testid="conversation-panel-messages"]'],
-  popup: ['[role="dialog"], [aria-modal="true"]', '[data-animate-modal-popup]'],
-  message: ['[role="row"] > [data-id]', '[data-testid^="conv-msg-"]'],
-  header: ['[data-pre-plain-text]'],
-  text: ['[data-testid="selectable-text"]'],
-  mine: ['[aria-label="Você:"]', '[data-testid="msg-meta"] [aria-label]', '[data-icon="tail-out"]'],
-  meta: ['[data-testid="msg-meta"]'],
-  voice: ['[aria-label="Mensagem de voz"]', '[role="slider"][aria-valuemax]'],
-  voicePlay: ['button[aria-label*="mensagem de voz" i]', 'button[tabindex="0"]'],
-  voiceSlider: ['[role="slider"][aria-valuemax]'],
+  chatRow: '[role="grid"] [role="row"]',
+  rowName: '[role="gridcell"] span[title]',
+  unreadBadge: '[aria-label*="não lida" i]',
+  selected: '[aria-selected="true"]',
+  popup: '[role="dialog"], [aria-modal="true"]',
+  message: '[role="row"] > [data-id]',
+  mine: '[aria-label="Você:"]',
+  voice: '[aria-label="Mensagem de voz"]',
+  voicePlay: 'button[aria-label*="mensagem de voz" i]',
+  voiceSlider: '[role="slider"][aria-valuemax]',
+  chatOpen: '#main',
+  header: '[data-pre-plain-text]',
+  text: '[data-testid="selectable-text"]',
 };
 
-const FALLBACKS = new Set();
-
-const firstMatch = (key, find) => {
-  const list = SELECTORS[key];
-  for (let i = 0; i < list.length; i++) {
-    const found = find(list[i]);
-    if (found) {
-      if (i) FALLBACKS.add(key);
-      return found;
-    }
-  }
-  return null;
-};
-
-const query = (key, root = document) => firstMatch(key, (s) => root.querySelector(s));
-const queryAll = (key, root = document) => firstMatch(key, (s) => {
-  const all = [...root.querySelectorAll(s)];
-  return all.length ? all : null;
-}) || [];
-const closest = (key, el) => (el ? firstMatch(key, (s) => el.closest(s)) : null);
+const query = (key, root = document) => root.querySelector(SELECTORS[key]);
+const queryAll = (key, root = document) => [...root.querySelectorAll(SELECTORS[key])];
+const closest = (key, el) => el?.closest(SELECTORS[key]) || null;
 const has = (key, root) => !!query(key, root);

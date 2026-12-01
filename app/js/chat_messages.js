@@ -14,11 +14,7 @@ const plainText = (el) => {
 
 const panel = query('chatOpen');
 return (panel ? queryAll('message', panel) : []).flatMap((bubble) => {
-  const message = {
-    id: bubble.dataset.id || bubble.dataset.testid,
-    fromMe: has('mine', bubble),
-    time: (query('meta', bubble)?.innerText.match(/\d{1,2}:\d{2}/) || [''])[0],
-  };
+  const message = {id: bubble.dataset.id, fromMe: has('mine', bubble)};
   if (has('voice', bubble)) {
     const duration = Number(query('voiceSlider', bubble)?.getAttribute('aria-valuemax')) || 0;
     return [{...message, text: '', voice: true, duration}];

@@ -67,7 +67,7 @@ async def wait_loaded(tab, message):
 async def listen(tab, message):
     state = await voice_state(tab, message)
     if not state:
-        log.warning("Player de áudio não encontrado", hora=message["time"])
+        log.warning("Player de áudio não encontrado")
         return ""
     start = perf_counter()
     speed = random.choice(SPEEDS)

@@ -11,16 +11,18 @@ WHATSAPP_URL = "https://web.whatsapp.com"
 PROFILE_DIR = Path(__file__).parent / "browser-profile"
 LOGIN_TIMEOUT = 300
 JS_DIR = Path(__file__).parent / "js"
-CHAT_LIST_ITEM = '[role="grid"] [role="row"], [data-testid^="list-item-"]'
+CHAT_LIST_ITEM = '[role="grid"] [role="row"]'
 
 log = get_logger("browser")
-warned_fallbacks = set()
 checked = set()
 
 
 async def start_whatsapp():
     log.info("Abrindo navegador", navegador=BROWSER_PATH or "chrome automático", perfil=PROFILE_DIR)
-    browser = await uc.start(user_data_dir=str(PROFILE_DIR), browser_executable_path=BROWSER_PATH, browser_args=["--mute-audio"])
+    browser = await uc.start(
+        user_data_dir=str(PROFILE_DIR), browser_executable_path=BROWSER_PATH,
+        browser_args=["--mute-audio", "--disable-backgrounding-occluded-windows"],
+    )
     tab = await browser.get(WHATSAPP_URL)
     await allow_notifications(tab)
     log.info("Aguardando o WhatsApp Web", dica="leia o QR code se for pedido", timeout_s=LOGIN_TIMEOUT)
@@ -48,18 +50,13 @@ async def run_js(tab, script, /, **args):
     start = perf_counter()
     wrapped = (
         f"(() => {{ const ARGS = {json.dumps(args)};\n{load_js('selectors.js')}\n"
-        f"const value = (() => {{\n{load_js(script)}\n}})();\n"
-        "return JSON.stringify({value, fallbacks: [...FALLBACKS]}); })()"
+        f"return JSON.stringify((() => {{\n{load_js(script)}\n}})()); }})()"
     )
     result = await tab.evaluate(wrapped, return_by_value=True)
     if not isinstance(result, str):
         raise RuntimeError(f"Falha ao executar {script}: {result}")
     log.debug("JS executado", script=script, ms=elapsed_ms(start))
-    data = json.loads(result)
-    for key in set(data["fallbacks"]) - warned_fallbacks:
-        warned_fallbacks.add(key)
-        log.warning("Seletor reserva em uso", chave=key, script=script)
-    return data["value"]
+    return json.loads(result)
 
 
 async def check_selectors(tab, where):
@@ -67,11 +64,7 @@ async def check_selectors(tab, where):
         return
     checked.add(where)
     report = await run_js(tab, "selector_check.js")
-    missing = [key for key, index in report.items() if index < 0]
-    fallback = [key for key, index in report.items() if index > 0]
-    if missing:
-        log.error("Seletores não encontrados", onde=where, chaves=missing)
-    if fallback:
-        log.warning("Seletores usando reserva", onde=where, chaves=fallback)
-    if not missing and not fallback:
-        log.info("Seletores OK", onde=where, verificados=list(report))
+    if report["missing"]:
+        log.error("Seletores não encontrados", onde=where, chaves=report["missing"])
+    else:
+        log.info("Seletores OK", onde=where, verificados=report["checked"])
