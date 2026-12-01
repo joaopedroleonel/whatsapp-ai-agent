@@ -32,7 +32,7 @@ def preload():
 
 
 def _transcribe(data):
-    segments, info = load_model().transcribe(io.BytesIO(data), language=LANGUAGE, vad_filter=True)
+    segments, info = load_model().transcribe(io.BytesIO(data), language=LANGUAGE)
     return " ".join(s.text.strip() for s in segments).strip(), info.duration
 
 
