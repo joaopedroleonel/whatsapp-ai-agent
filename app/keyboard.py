@@ -4,8 +4,7 @@ from time import perf_counter
 
 import nodriver as uc
 
-from config import KEY_DELAY_MAX, KEY_DELAY_MIN
-from human import char_delays
+from human import char_delays, key_delay
 from layout import TYPOGRAPHY, strokes
 from log import elapsed_ms, get_logger
 
@@ -41,11 +40,10 @@ async def stroke(tab, key, code, vk, text=None, shift=False):
         await key_event(tab, "keyUp", "Shift", "ShiftLeft", 16, location=1)
 
 
-async def press(tab, name, times=1, shift=False):
+async def press(tab, name):
     code, vk, text = KEYS[name]
-    for _ in range(times):
-        await stroke(tab, name, code, vk, text, shift)
-        await asyncio.sleep(random.uniform(KEY_DELAY_MIN, KEY_DELAY_MAX))
+    await stroke(tab, name, code, vk, text)
+    await asyncio.sleep(key_delay())
 
 
 async def click(tab, x, y):
@@ -81,12 +79,9 @@ def prepare(text):
 
 async def type_text(tab, text):
     start = perf_counter()
-    fallback = 0
     for char, delay in zip(text, char_delays(text)):
         char_start = perf_counter()
-        if char != "\n" and strokes(char) is None:
-            fallback += 1
         await type_char(tab, char)
         await asyncio.sleep(max(0, delay - (perf_counter() - char_start)))
     ms = elapsed_ms(start)
-    log.debug("Text typed", chars=len(text), ms=ms, cps=round(len(text) / max(ms / 1000, 0.001), 1), inserted=fallback)
+    log.debug("Texto digitado", chars=len(text), ms=ms, cps=round(len(text) / max(ms / 1000, 0.001), 1))

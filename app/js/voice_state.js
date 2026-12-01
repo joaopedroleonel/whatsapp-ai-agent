@@ -7,7 +7,7 @@ const duration = Number(query('voiceSlider', bubble)?.getAttribute('aria-valuema
 return {
   x: rect.x + rect.width / 2,
   y: rect.y + rect.height / 2,
-  playing: /^(pausar|pause)/i.test(button.getAttribute('aria-label') || ''),
+  playing: /^pausar/i.test(button.getAttribute('aria-label') || ''),
   duration,
   loaded: duration > 0 && !Number.isInteger(duration),
 };

@@ -6,11 +6,13 @@ from time import perf_counter
 import nodriver as uc
 
 from browser import load_js, run_js
-from config import VOICE_MAX_WAIT, VOICE_SPEEDS, VOICE_TRANSCRIBE
+from config import VOICE_TRANSCRIBE
 from keyboard import click
 from log import elapsed_ms, get_logger
 from transcribe import transcribe
 
+SPEEDS = (1, 1, 1.5)
+MAX_WAIT = 120
 LOAD_TIMEOUT = 20
 
 log = get_logger("voice")
@@ -18,7 +20,7 @@ transcripts = {}
 used_sources = []
 
 
-async def grab_audio(tab, expected, speed):
+async def grab_audio(tab, duration, speed):
     group = "voice"
     try:
         proto, _ = await tab.send(uc.cdp.runtime.evaluate(expression="HTMLMediaElement.prototype", object_group=group))
@@ -26,8 +28,7 @@ async def grab_audio(tab, expected, speed):
         result, error = await tab.send(uc.cdp.runtime.call_function_on(
             function_declaration=load_js("voice_audio.js"),
             object_id=media.object_id,
-            arguments=[uc.cdp.runtime.CallArgument(value=used_sources), uc.cdp.runtime.CallArgument(value=expected),
-                       uc.cdp.runtime.CallArgument(value=speed)],
+            arguments=[uc.cdp.runtime.CallArgument(value=v) for v in (used_sources, duration, speed)],
             return_by_value=True,
             await_promise=True,
         ))
@@ -36,20 +37,6 @@ async def grab_audio(tab, expected, speed):
         return result.value
     finally:
         await tab.send(uc.cdp.runtime.release_object_group(object_group=group))
-
-
-async def voice_state(tab, message):
-    return await run_js(tab, "voice_state.js", id=message["id"])
-
-
-async def wait_loaded(tab, message, timeout=LOAD_TIMEOUT):
-    state = await voice_state(tab, message)
-    for _ in range(int(timeout * 4)):
-        if not state or state["loaded"]:
-            break
-        await asyncio.sleep(0.25)
-        state = await voice_state(tab, message)
-    return state
 
 
 async def find_audio(tab, duration, speed, attempts=3):
@@ -63,13 +50,27 @@ async def find_audio(tab, duration, speed, attempts=3):
     return None
 
 
+async def voice_state(tab, message):
+    return await run_js(tab, "voice_state.js", id=message["id"])
+
+
+async def wait_loaded(tab, message):
+    state = await voice_state(tab, message)
+    for _ in range(LOAD_TIMEOUT * 4):
+        if not state or state["loaded"]:
+            break
+        await asyncio.sleep(0.25)
+        state = await voice_state(tab, message)
+    return state
+
+
 async def listen(tab, message):
     state = await voice_state(tab, message)
     if not state:
-        log.warning("Voice player not found", time=message["time"])
+        log.warning("Player de áudio não encontrado", hora=message["time"])
         return ""
     start = perf_counter()
-    speed = random.choice(VOICE_SPEEDS) if VOICE_SPEEDS else 1
+    speed = random.choice(SPEEDS)
     audio = None
     autoplay = state["playing"]
     if state["loaded"] and not state["playing"]:
@@ -82,18 +83,17 @@ async def listen(tab, message):
         if state and state["duration"]:
             audio = await find_audio(tab, state["duration"], speed)
     duration = (state or {}).get("duration") or message["duration"]
-    wait = min(duration / speed, VOICE_MAX_WAIT)
-    log.info("Listening to voice", duration_s=round(duration, 1), speed=speed, autoplay=autoplay)
-    remaining = asyncio.sleep(max(0, wait - (perf_counter() - start)))
+    log.info("Ouvindo áudio", duracao_s=round(duration, 1), velocidade=speed, emendado=autoplay)
+    remaining = asyncio.sleep(max(0, min(duration / speed, MAX_WAIT) - (perf_counter() - start)))
     if not audio:
         await remaining
-        log.warning("Voice not transcribed", detail="audio not found in the page")
+        log.warning("Áudio não transcrito", detalhe="áudio não encontrado na página")
         return ""
     text, _ = await asyncio.gather(transcribe(base64.b64decode(audio["data"])), remaining, return_exceptions=True)
     if isinstance(text, Exception):
-        log.warning("Voice not transcribed", error=type(text).__name__, detail=str(text))
+        log.warning("Áudio não transcrito", erro=type(text).__name__, detalhe=str(text))
         return ""
-    log.debug("Voice listened", ms=elapsed_ms(start))
+    log.debug("Áudio ouvido", ms=elapsed_ms(start))
     return text
 
 

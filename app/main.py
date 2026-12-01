@@ -6,15 +6,16 @@ from openai import APIError
 
 from ai import reply
 from browser import start_whatsapp
-from chat_list import get_unread_chats
-from config import AI_BASE_URL, AI_HISTORY, AI_MODEL, CHECK_INTERVAL, MAX_ROUNDS, SENDER_NAME, VOICE_TRANSCRIBE
+from config import AI_BASE_URL, AI_MODEL, SENDER_NAME, VOICE_TRANSCRIBE
 from conversation import read_messages, unanswered, wait_sent
 from human import linger, poll_interval, reaction_delay
 from keyboard import prepare, press, type_text
 from log import chat_context, elapsed_ms, get_logger, setup_logging
-from navigation import close_chat, open_chat
+from navigation import close_chat, get_unread_chats, open_chat
 from transcribe import preload
 from voice import fill_voice
+
+MAX_ROUNDS = 5
 
 log = get_logger("main")
 
@@ -36,24 +37,24 @@ async def answer_rounds(tab):
         if not pending:
             break
         if rounds == MAX_ROUNDS:
-            log.warning("Round limit reached", pending=len(pending), rounds=rounds)
+            log.warning("Limite de rodadas atingido", pendentes=len(pending), rodadas=rounds)
             break
         rounds += 1
         if rounds > 1:
-            log.info("New messages after reply", pending=len(pending), round=rounds)
+            log.info("Mensagens novas após a resposta", pendentes=len(pending), rodada=rounds)
         await fill_voice(tab, messages, pending)
         pending_ids = {m["id"] for m in pending}
         answer = await reply([m for m in messages if m["id"] not in pending_ids], pending)
         answered += len(pending)
         seen = (seen or set()) | {m["id"] for m in messages}
         if not answer:
-            log.info("Nothing sent", reason="empty reply")
+            log.info("Nada enviado", motivo="resposta vazia")
             break
         text = prepare(f"*[{SENDER_NAME}]*\n{answer}" if SENDER_NAME else answer)
         await type_text(tab, text)
         await press(tab, "Enter")
         if not await wait_sent(tab, messages):
-            log.warning("Sent message not confirmed", detail="stopping to avoid a duplicate reply")
+            log.warning("Envio não confirmado", detalhe="parando para evitar resposta duplicada")
             break
         sent += len(text)
         await asyncio.sleep(linger())
@@ -63,13 +64,13 @@ async def answer_rounds(tab):
 async def attend(tab, chat):
     with chat_context(chat["name"]):
         start = perf_counter()
-        log.info("Chat started", unread=chat["unread"])
+        log.info("Atendimento iniciado", nao_lidas=chat["unread"])
         try:
             answered, sent, rounds = await handle_chat(tab, chat)
         except (RuntimeError, APIError) as e:
-            log.error("Chat failed", error=type(e).__name__, detail=str(e), ms=elapsed_ms(start))
+            log.error("Atendimento falhou", erro=type(e).__name__, detalhe=str(e), ms=elapsed_ms(start))
         else:
-            log.info("Chat finished", pending=answered, chars_sent=sent, rounds=rounds, ms=elapsed_ms(start))
+            log.info("Atendimento concluído", pendentes=answered, chars_enviados=sent, rodadas=rounds, ms=elapsed_ms(start))
 
 
 async def stop_browser(browser):
@@ -90,35 +91,34 @@ def next_due(chats, due_at):
         if chat["name"] not in due_at:
             delay = reaction_delay()
             due_at[chat["name"]] = now + delay
-            log.debug("Waiting before opening", chat=chat["name"], delay_s=round(delay, 1))
+            log.debug("Aguardando para abrir", chat=chat["name"], espera_s=round(delay, 1))
     ready = [c for c in chats if due_at[c["name"]] <= now]
     return min(ready, key=lambda c: due_at[c["name"]]) if ready else None
 
 
 async def main():
     setup_logging()
-    log.info("Starting", model=AI_MODEL, api=urlparse(AI_BASE_URL).netloc, history=AI_HISTORY, interval_s=CHECK_INTERVAL,
-             voice=VOICE_TRANSCRIBE)
+    log.info("Iniciando", modelo=AI_MODEL, api=urlparse(AI_BASE_URL).netloc, audio=VOICE_TRANSCRIBE)
     if VOICE_TRANSCRIBE:
         preload()
     browser, tab = await start_whatsapp()
-    log.info("WhatsApp Web ready", hint="close the browser or press Ctrl+C to exit")
+    log.info("WhatsApp Web pronto", dica="feche o navegador ou aperte Ctrl+C para sair")
     due_at = {}
     try:
         while not browser.stopped:
-            chats = [c for c in await get_unread_chats(tab) if c["name"]]
-            log.debug("Check", unread=len(chats))
+            chats = await get_unread_chats(tab)
+            log.debug("Verificação", nao_lidas=len(chats))
             chat = next_due(chats, due_at)
             if chat:
-                log.info("Unread chats", total=len(chats), queue=[c["name"] for c in chats])
+                log.info("Conversas não lidas", total=len(chats), fila=[c["name"] for c in chats])
                 await attend(tab, chat)
                 due_at.pop(chat["name"], None)
             await asyncio.sleep(poll_interval())
     except Exception:
-        log.exception("Fatal error")
+        log.exception("Erro fatal")
         raise SystemExit(1)
     finally:
-        log.info("Shutting down")
+        log.info("Encerrando")
         await stop_browser(browser)
 
 
