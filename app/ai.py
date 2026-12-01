@@ -1,20 +1,29 @@
+import re
 from pathlib import Path
 from time import perf_counter
 
 from openai import AsyncOpenAI
 
-from config import (AI_API_KEY, AI_BASE_URL, AI_EXTRA_BODY, AI_HISTORY, AI_MAX_TOKENS, AI_MODEL, AI_TEMPERATURE, AI_TIMEOUT)
+from config import (AI_API_KEY, AI_BASE_URL, AI_EXTRA_BODY, AI_HISTORY, AI_MAX_TOKENS, AI_MODEL, AI_TEMPERATURE, AI_TIMEOUT,
+                    SENDER_NAME)
 from log import elapsed_ms, get_logger
 
 INSTRUCTIONS = (Path(__file__).parent / "prompts" / "instructions.md").read_text(encoding="utf-8")
 client = AsyncOpenAI(base_url=AI_BASE_URL, api_key=AI_API_KEY, timeout=AI_TIMEOUT)
+SENDER_PREFIX = re.compile(rf"^\s*\*?\[{re.escape(SENDER_NAME)}\]\*?[:\s]*") if SENDER_NAME else None
 
 log = get_logger("ai")
 
 
+def strip_sender(text):
+    while SENDER_PREFIX and SENDER_PREFIX.match(text):
+        text = SENDER_PREFIX.sub("", text, count=1)
+    return text
+
+
 def build_messages(history, pending):
     messages = [{"role": "system", "content": INSTRUCTIONS}]
-    turns = [("assistant" if m["fromMe"] else "user", m["text"]) for m in history] if AI_HISTORY else []
+    turns = [("assistant", strip_sender(m["text"])) if m["fromMe"] else ("user", m["text"]) for m in history] if AI_HISTORY else []
     turns += [("user", m["text"]) for m in pending]
     for role, text in turns:
         if messages[-1]["role"] == role:
@@ -36,7 +45,7 @@ async def reply(history, pending):
         extra_body=AI_EXTRA_BODY,
     )
     choice = response.choices[0]
-    answer = (choice.message.content or "").strip()
+    answer = strip_sender((choice.message.content or "").strip()).strip()
     usage = response.usage
     log.info(
         "Reply generated", ms=elapsed_ms(start), chars=len(answer), finish=choice.finish_reason,

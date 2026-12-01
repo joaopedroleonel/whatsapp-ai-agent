@@ -18,7 +18,6 @@ _chat = ContextVar("chat", default=None)
 
 
 class FieldsAdapter(logging.LoggerAdapter):
-    """Aceita campos como kwargs: log.info("Chat opened", tabs=3, ms=812)."""
 
     def process(self, msg, kwargs):
         fields = {**(_chat.get() or {}), **{k: kwargs.pop(k) for k in list(kwargs) if k not in LOGGING_KWARGS}}
@@ -58,11 +57,11 @@ def enable_windows_ansi():
     try:
         import ctypes
         kernel32 = ctypes.windll.kernel32
-        handle = kernel32.GetStdHandle(-12)  # STD_ERROR_HANDLE
+        handle = kernel32.GetStdHandle(-12)
         mode = ctypes.c_uint32()
         if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
             return False
-        return bool(kernel32.SetConsoleMode(handle, mode.value | 0x0004))  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+        return bool(kernel32.SetConsoleMode(handle, mode.value | 0x0004))
     except Exception:
         return False
 
@@ -76,7 +75,6 @@ def use_color(stream):
 def setup_logging():
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(ConsoleFormatter(use_color(sys.stderr)))
-    # Bibliotecas (httpx, nodriver...) só aparecem a partir de WARNING; o app segue o LOG_LEVEL
     logging.basicConfig(level=logging.WARNING, handlers=[handler], force=True)
     logging.getLogger("agent").setLevel(LOG_LEVEL)
 
@@ -87,7 +85,6 @@ def get_logger(name):
 
 @contextmanager
 def chat_context(name):
-    """Adiciona chat e id do atendimento em todos os logs emitidos dentro do bloco."""
     token = _chat.set({"chat": name, "id": secrets.token_hex(2)})
     try:
         yield

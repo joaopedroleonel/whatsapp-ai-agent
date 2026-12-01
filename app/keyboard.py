@@ -4,10 +4,13 @@ from time import perf_counter
 
 import nodriver as uc
 
-from config import KEY_DELAY_MAX, KEY_DELAY_MIN, TYPING_DELAY_MAX, TYPING_DELAY_MIN
+from config import KEY_DELAY_MAX, KEY_DELAY_MIN
+from human import char_delays
+from layout import TYPOGRAPHY, strokes
 from log import elapsed_ms, get_logger
 
 SHIFT = 8
+HOLD_MIN, HOLD_MAX = 0.04, 0.1
 
 log = get_logger("keyboard")
 
@@ -20,23 +23,56 @@ KEYS = {
 }
 
 
-async def press(tab, key, times=1, modifiers=0):
-    code, vk, text = KEYS[key]
+async def key_event(tab, type_, key, code, vk, modifiers=0, text=None, location=None):
+    await tab.send(uc.cdp.input_.dispatch_key_event(
+        type_=type_, key=key, code=code, windows_virtual_key_code=vk, native_virtual_key_code=vk,
+        modifiers=modifiers, text=text, unmodified_text=text, location=location,
+    ))
+
+
+async def stroke(tab, key, code, vk, text=None, shift=False):
+    modifiers = SHIFT if shift else 0
+    if shift:
+        await key_event(tab, "rawKeyDown", "Shift", "ShiftLeft", 16, SHIFT, location=1)
+    await key_event(tab, "keyDown" if text else "rawKeyDown", key, code, vk, modifiers, text)
+    await asyncio.sleep(random.uniform(HOLD_MIN, HOLD_MAX))
+    await key_event(tab, "keyUp", key, code, vk, modifiers)
+    if shift:
+        await key_event(tab, "keyUp", "Shift", "ShiftLeft", 16, location=1)
+
+
+async def press(tab, name, times=1, shift=False):
+    code, vk, text = KEYS[name]
     for _ in range(times):
-        for type_ in ("keyDown", "keyUp"):
-            await tab.send(uc.cdp.input_.dispatch_key_event(
-                type_=type_, key=key, code=code, windows_virtual_key_code=vk, modifiers=modifiers,
-                text=text if type_ == "keyDown" else None,
-            ))
+        await stroke(tab, name, code, vk, text, shift)
         await asyncio.sleep(random.uniform(KEY_DELAY_MIN, KEY_DELAY_MAX))
+
+
+async def type_char(tab, char):
+    if char == "\n":
+        code, vk, text = KEYS["Enter"]
+        await stroke(tab, "Enter", code, vk, text, shift=True)
+        return
+    keys = strokes(char)
+    if keys is None:
+        await tab.send(uc.cdp.input_.insert_text(text=char))
+        return
+    for key, code, vk, shift, text in keys:
+        await stroke(tab, key, code, vk, text, shift)
+
+
+def prepare(text):
+    return text.translate(TYPOGRAPHY)
 
 
 async def type_text(tab, text):
     start = perf_counter()
-    for i, line in enumerate(text.split("\n")):
-        if i:
-            await press(tab, "Enter", modifiers=SHIFT)
-        for char in line:
-            await tab.send(uc.cdp.input_.insert_text(text=char))
-            await asyncio.sleep(random.uniform(TYPING_DELAY_MIN, TYPING_DELAY_MAX))
-    log.debug("Text typed", chars=len(text), ms=elapsed_ms(start))
+    fallback = 0
+    for char, delay in zip(text, char_delays(text)):
+        char_start = perf_counter()
+        if char != "\n" and strokes(char) is None:
+            fallback += 1
+        await type_char(tab, char)
+        await asyncio.sleep(max(0, delay - (perf_counter() - char_start)))
+    ms = elapsed_ms(start)
+    log.debug("Text typed", chars=len(text), ms=ms, cps=round(len(text) / max(ms / 1000, 0.001), 1), inserted=fallback)

@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from time import perf_counter
+from urllib.parse import urlparse
 
 import nodriver as uc
 
@@ -16,6 +17,7 @@ log = get_logger("browser")
 async def start_whatsapp():
     log.info("Opening browser", browser=BROWSER_PATH or "auto-detected chrome", profile=BROWSER_PROFILE_DIR)
     browser = await uc.start(user_data_dir=str(BROWSER_PROFILE_DIR), browser_executable_path=BROWSER_PATH)
+    await allow_notifications(browser)
     tab = await browser.get(WHATSAPP_URL)
     log.info("Waiting for WhatsApp Web", hint="scan the QR code if prompted", timeout_s=LOGIN_TIMEOUT)
     start = perf_counter()
@@ -24,15 +26,27 @@ async def start_whatsapp():
     return browser, tab
 
 
+async def allow_notifications(browser):
+    url = urlparse(WHATSAPP_URL)
+    try:
+        await browser.connection.send(uc.cdp.browser.set_permission(
+            uc.cdp.browser.PermissionDescriptor(name="notifications"),
+            uc.cdp.browser.PermissionSetting.GRANTED,
+            origin=f"{url.scheme}://{url.netloc}",
+        ))
+    except Exception as e:
+        log.warning("Could not allow notifications", error=type(e).__name__, detail=str(e))
+
+
 def load_js(name):
     return (JS_DIR / name).read_text(encoding="utf-8")
 
 
-async def run_js(tab, name, **args):
+async def run_js(tab, script, /, **args):
     start = perf_counter()
-    wrapped = f"(() => {{ const ARGS = {json.dumps(args)};\n{load_js(name)}\n}})()"
+    wrapped = f"(() => {{ const ARGS = {json.dumps(args)};\n{load_js(script)}\n}})()"
     result = await tab.evaluate(wrapped, return_by_value=True)
     if not isinstance(result, str):
-        raise RuntimeError(f"Failed to run {name}: {result}")
-    log.debug("JS executed", script=name, ms=elapsed_ms(start))
+        raise RuntimeError(f"Failed to run {script}: {result}")
+    log.debug("JS executed", script=script, ms=elapsed_ms(start))
     return json.loads(result)

@@ -13,12 +13,23 @@ async def focus_state(tab, name):
     return await run_js(tab, "focus_state.js", name=name)
 
 
+async def close_popups(tab, name):
+    for _ in range(3):
+        state = await focus_state(tab, name)
+        if not state["popup"]:
+            return state
+        log.info("Closing popup", popup=state["popup"])
+        await press(tab, "Escape")
+        await asyncio.sleep(0.5)
+    raise RuntimeError(f"Popup did not close with Esc: {state['popup']}")
+
+
 async def open_chat(tab, chat):
     name = chat["name"]
     start = perf_counter()
     tabs = arrows = 0
 
-    state = await focus_state(tab, name)
+    state = await close_popups(tab, name)
     for _ in range(MAX_TABS):
         if state["focused"] is not None:
             break
