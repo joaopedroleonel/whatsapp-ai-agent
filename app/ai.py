@@ -44,9 +44,11 @@ async def reply(history, pending):
     choice = response.choices[0]
     answer = strip_sender((choice.message.content or "").strip()).strip()
     usage = response.usage
+    details = getattr(usage, "completion_tokens_details", None)
     log.info(
         "Resposta gerada", ms=elapsed_ms(start), chars=len(answer), fim=choice.finish_reason,
         tokens_in=usage.prompt_tokens if usage else None, tokens_out=usage.completion_tokens if usage else None,
+        tokens_raciocinio=getattr(details, "reasoning_tokens", None) or None,
     )
     if choice.finish_reason == "length":
         log.warning("Resposta cortada", detalhe=f"atingiu AI_MAX_TOKENS={AI_MAX_TOKENS}")

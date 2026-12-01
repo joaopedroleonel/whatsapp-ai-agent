@@ -63,6 +63,12 @@ AI_MODEL=google/gemma-4-31b-it:free
 AI_API_KEY=sk-or-...
 AI_EXTRA_BODY={"reasoning": {"enabled": false}}
 
+# OpenRouter com um provedor fixo (sem trocar de provedor se ele falhar)
+AI_BASE_URL=https://openrouter.ai/api/v1
+AI_MODEL=anthropic/claude-haiku-5.5
+AI_API_KEY=sk-or-...
+AI_EXTRA_BODY={"provider": {"only": ["amazon-bedrock"], "allow_fallbacks": false}, "reasoning": {"enabled": false}}
+
 # OpenAI
 AI_BASE_URL=https://api.openai.com/v1
 AI_MODEL=gpt-4o-mini
