@@ -9,9 +9,10 @@ from config import BROWSER_PATH, BROWSER_PROFILE_DIR, LOGIN_TIMEOUT, WHATSAPP_UR
 from log import elapsed_ms, get_logger
 
 JS_DIR = Path(__file__).parent / "js"
-CHAT_LIST_ITEM = '[data-testid="cell-frame-title"]'
+CHAT_LIST_ITEM = '[role="grid"] [role="row"], [data-testid^="list-item-"]'
 
 log = get_logger("browser")
+warned_fallbacks = set()
 
 
 async def start_whatsapp():
@@ -23,6 +24,7 @@ async def start_whatsapp():
     start = perf_counter()
     await tab.select(CHAT_LIST_ITEM, timeout=LOGIN_TIMEOUT)
     log.info("WhatsApp Web loaded", ms=elapsed_ms(start))
+    await check_selectors(tab, "chat list")
     return browser, tab
 
 
@@ -44,9 +46,29 @@ def load_js(name):
 
 async def run_js(tab, script, /, **args):
     start = perf_counter()
-    wrapped = f"(() => {{ const ARGS = {json.dumps(args)};\n{load_js(script)}\n}})()"
+    wrapped = (
+        f"(() => {{ const ARGS = {json.dumps(args)};\n{load_js('selectors.js')}\n"
+        f"const value = (() => {{\n{load_js(script)}\n}})();\n"
+        "return JSON.stringify({value, fallbacks: [...FALLBACKS]}); })()"
+    )
     result = await tab.evaluate(wrapped, return_by_value=True)
     if not isinstance(result, str):
         raise RuntimeError(f"Failed to run {script}: {result}")
     log.debug("JS executed", script=script, ms=elapsed_ms(start))
-    return json.loads(result)
+    data = json.loads(result)
+    for key in set(data["fallbacks"]) - warned_fallbacks:
+        warned_fallbacks.add(key)
+        log.warning("Selector fallback used", key=key, script=script)
+    return data["value"]
+
+
+async def check_selectors(tab, where):
+    report = await run_js(tab, "selector_check.js")
+    missing = [key for key, index in report.items() if index < 0]
+    fallback = [key for key, index in report.items() if index > 0]
+    if missing:
+        log.error("Selectors not found", where=where, keys=missing)
+    if fallback:
+        log.warning("Selectors using fallback", where=where, keys=fallback)
+    if not missing and not fallback:
+        log.info("Selectors OK", where=where, checked=list(report))

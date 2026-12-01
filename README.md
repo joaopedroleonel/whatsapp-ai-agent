@@ -156,6 +156,7 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 - Todas as linhas de um mesmo atendimento têm o mesmo `chat` e `id`, o que facilita filtrar (`findstr id=7f3a` / `grep id=7f3a`).
 - `ms` é a duração da etapa. `rounds` é quantas respostas foram enviadas no atendimento (mais de 1 quando o cliente escreveu de novo enquanto a resposta era digitada). `tokens_in`/`tokens_out` vêm do provedor, quando ele informa. `finish=length` indica resposta cortada pelo `AI_MAX_TOKENS`, e gera um aviso.
 - Em `INFO` só aparecem metadados. O texto das mensagens dos clientes e das respostas da IA aparece **só em `DEBUG`**, junto com as execuções de JS e as verificações periódicas. Cuidado ao guardar ou compartilhar logs em `DEBUG`: são dados pessoais (LGPD).
+- Ao abrir o WhatsApp e a primeira conversa, o agente confere se encontra os elementos da página e registra `Selectors OK`. Se o WhatsApp mudar o site, aparece `Selector fallback used` / `Selectors using fallback` (um seletor reserva assumiu; continua funcionando, mas vale atualizar `app/js/selectors.js`) ou `Selectors not found` (o agente vai falhar).
 - As cores são desligadas quando a saída não é um terminal ou quando `NO_COLOR` está definido. Para salvar em arquivo: `python app/main.py 2> agent.log`.
 
 ## Estrutura
@@ -174,11 +175,13 @@ app/
 ├── human.py          # tempos com ritmo humano (reação, digitação, permanência)
 ├── ai.py             # monta as mensagens e chama a IA
 ├── js/               # scripts executados dentro do WhatsApp Web
+│   └── selectors.js  # seletores da página: acessibilidade (ARIA) primeiro, data-testid como reserva
 └── prompts/          # instructions.md (não versionado)
 ```
 
 ## Limitações
 
+- **WhatsApp em português ou inglês.** Alguns rótulos de acessibilidade ("Você:", "mensagem não lida") dependem do idioma. Em outros idiomas, o agente usa os seletores reserva e avisa no log.
 - **Só as conversas visíveis na lista** (cerca de 20) são verificadas, porque o WhatsApp Web só desenha as que aparecem na tela.
 - **O histórico enviado para a IA** é o que está carregado na conversa aberta. Em conversas longas, as mensagens mais antigas ficam de fora.
 - **Pensado para conversas individuais.** Grupos não são tratados de forma especial.

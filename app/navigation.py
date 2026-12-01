@@ -1,12 +1,13 @@
 import asyncio
 from time import perf_counter
 
-from browser import run_js
+from browser import check_selectors, run_js
 from config import MAX_ARROWS, MAX_TABS, OPEN_TIMEOUT
 from keyboard import press
 from log import elapsed_ms, get_logger
 
 log = get_logger("navigation")
+checked_chat = False
 
 
 async def focus_state(tab, name):
@@ -56,9 +57,17 @@ async def open_chat(tab, chat):
         if state["chatOpen"] and state["selectedName"] == name:
             await asyncio.sleep(1)
             log.info("Chat opened", tabs=tabs, arrows=arrows, ms=elapsed_ms(start))
+            await check_chat_selectors(tab)
             return
         await asyncio.sleep(0.25)
     raise RuntimeError(f"Chat did not open: {name}")
+
+
+async def check_chat_selectors(tab):
+    global checked_chat
+    if not checked_chat:
+        checked_chat = True
+        await check_selectors(tab, "chat")
 
 
 async def close_chat(tab):
