@@ -7,12 +7,14 @@ from openai import APIError
 from ai import reply
 from browser import start_whatsapp
 from chat_list import get_unread_chats
-from config import AI_BASE_URL, AI_HISTORY, AI_MODEL, CHECK_INTERVAL, MAX_ROUNDS, SENDER_NAME
+from config import AI_BASE_URL, AI_HISTORY, AI_MODEL, CHECK_INTERVAL, MAX_ROUNDS, SENDER_NAME, VOICE_TRANSCRIBE
 from conversation import read_messages, unanswered, wait_sent
 from human import linger, poll_interval, reaction_delay
 from keyboard import prepare, press, type_text
 from log import chat_context, elapsed_ms, get_logger, setup_logging
 from navigation import close_chat, open_chat
+from transcribe import preload
+from voice import fill_voice
 
 log = get_logger("main")
 
@@ -39,6 +41,7 @@ async def answer_rounds(tab):
         rounds += 1
         if rounds > 1:
             log.info("New messages after reply", pending=len(pending), round=rounds)
+        await fill_voice(tab, messages, pending)
         pending_ids = {m["id"] for m in pending}
         answer = await reply([m for m in messages if m["id"] not in pending_ids], pending)
         answered += len(pending)
@@ -94,7 +97,10 @@ def next_due(chats, due_at):
 
 async def main():
     setup_logging()
-    log.info("Starting", model=AI_MODEL, api=urlparse(AI_BASE_URL).netloc, history=AI_HISTORY, interval_s=CHECK_INTERVAL)
+    log.info("Starting", model=AI_MODEL, api=urlparse(AI_BASE_URL).netloc, history=AI_HISTORY, interval_s=CHECK_INTERVAL,
+             voice=VOICE_TRANSCRIBE)
+    if VOICE_TRANSCRIBE:
+        preload()
     browser, tab = await start_whatsapp()
     log.info("WhatsApp Web ready", hint="close the browser or press Ctrl+C to exit")
     due_at = {}

@@ -19,6 +19,8 @@ if (panel) {
     check('header', bubbles);
     check('text', bubbles, false);
     check('mine', bubbles, false);
+    check('voice', bubbles, false);
+    check('voicePlay', bubbles.filter((b) => has('voice', b)), false);
   }
 }
 

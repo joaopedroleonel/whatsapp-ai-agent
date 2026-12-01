@@ -17,7 +17,9 @@ warned_fallbacks = set()
 
 async def start_whatsapp():
     log.info("Opening browser", browser=BROWSER_PATH or "auto-detected chrome", profile=BROWSER_PROFILE_DIR)
-    browser = await uc.start(user_data_dir=str(BROWSER_PROFILE_DIR), browser_executable_path=BROWSER_PATH)
+    browser = await uc.start(
+        user_data_dir=str(BROWSER_PROFILE_DIR), browser_executable_path=BROWSER_PATH, browser_args=["--mute-audio"],
+    )
     tab = await browser.get(WHATSAPP_URL)
     await allow_notifications(tab)
     log.info("Waiting for WhatsApp Web", hint="scan the QR code if prompted", timeout_s=LOGIN_TIMEOUT)

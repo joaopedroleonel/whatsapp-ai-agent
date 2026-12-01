@@ -22,7 +22,9 @@ def unanswered(messages, seen=None):
         if m.get("raw") is not None:
             log.warning("Unrecognized message header", raw=m["raw"])
     for m in pending:
-        if m["text"]:
+        if m.get("voice"):
+            log.debug("Pending voice message", time=m["time"], duration_s=m["duration"])
+        elif m["text"]:
             log.debug("Pending message", time=m["time"], text=m["text"])
         else:
             log.warning("Message without text", time=m["time"], detail="probably media; sent empty to the AI")

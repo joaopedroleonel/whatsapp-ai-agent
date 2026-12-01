@@ -1,3 +1,5 @@
 nodriver
 python-dotenv
 openai
+faster-whisper
+av<19

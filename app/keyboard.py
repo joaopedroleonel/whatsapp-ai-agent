@@ -48,6 +48,20 @@ async def press(tab, name, times=1, shift=False):
         await asyncio.sleep(random.uniform(KEY_DELAY_MIN, KEY_DELAY_MAX))
 
 
+async def click(tab, x, y):
+    x += random.uniform(-4, 4)
+    y += random.uniform(-3, 3)
+    await tab.send(uc.cdp.input_.dispatch_mouse_event(type_="mouseMoved", x=x, y=y))
+    await asyncio.sleep(random.uniform(0.08, 0.2))
+    for type_ in ("mousePressed", "mouseReleased"):
+        await tab.send(uc.cdp.input_.dispatch_mouse_event(
+            type_=type_, x=x, y=y, button=uc.cdp.input_.MouseButton.LEFT, buttons=1 if type_ == "mousePressed" else 0,
+            click_count=1,
+        ))
+        if type_ == "mousePressed":
+            await asyncio.sleep(random.uniform(0.06, 0.14))
+
+
 async def type_char(tab, char):
     if char == "\n":
         code, vk, text = KEYS["Enter"]

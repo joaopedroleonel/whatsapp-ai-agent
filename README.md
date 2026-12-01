@@ -14,6 +14,7 @@ https://github.com/user-attachments/assets/6828e377-2013-4b51-97e8-50ebd679c07f
 4. Lê as mensagens e separa as **não respondidas** (as do cliente depois da sua última mensagem).
 5. Envia para a IA, num único pedido, as instruções de `app/prompts/instructions.md`, o histórico da conversa (opcional) e todas as mensagens pendentes juntas.
 6. Digita a resposta tecla por tecla, como um teclado ABNT2: Shift para as maiúsculas e tecla morta para os acentos. O ritmo é humano (~5 caracteres/s, com pausas em espaços e pontuação). Depois aperta Enter. Travessões, reticências e aspas curvas viram `-`, `...` e aspas retas. Emojis entram como no seletor de emoji do Windows.
+   - **Mensagens de voz:** o agente aperta play (o navegador fica sempre mudo), e o cliente vê o áudio como ouvido. Enquanto o áudio toca, o agente pega na memória do navegador o arquivo que o WhatsApp já carregou e transcreve com Whisper local (`faster-whisper`, na CPU). Só responde depois do tempo de ouvir. Para a IA, o áudio chega como `[áudio] <transcrição>`; vale citar isso no `instructions.md`. Nenhum arquivo de áudio é gravado em disco. Só o modelo do Whisper é baixado, uma vez (~460 MB no `small`).
 7. Fica alguns segundos na conversa e lê de novo. Se o cliente mandou algo enquanto a resposta era gerada ou digitada, responde numa nova rodada (até `MAX_ROUNDS`). Só fecha com Esc quando não sobra nada pendente, para nenhuma mensagem ficar vista e sem resposta.
 
 As teclas são enviadas direto para a aba pelo protocolo do Chrome (CDP), então o app não usa o seu teclado nem o mouse.
@@ -140,6 +141,11 @@ Na primeira execução, leia o QR code com o celular (WhatsApp > Aparelhos conec
 | `KEY_DELAY_MIN` / `KEY_DELAY_MAX` | `0.25` / `0.6` | Pausa entre teclas de navegação (s) |
 | `TYPING_DELAY_MIN` / `TYPING_DELAY_MAX` | `0.12` / `0.25` | Pausa base entre caracteres digitados (s) |
 | `TYPING_MAX_SECONDS` | `60` | Tempo máximo digitando uma resposta (s) |
+| `VOICE_TRANSCRIBE` | `true` | Ouve e transcreve mensagens de voz (`false` = áudios chegam à IA como `[áudio]`) |
+| `WHISPER_MODEL` | `small` | Modelo do faster-whisper ou caminho local |
+| `WHISPER_LANGUAGE` | `pt` | Idioma dos áudios |
+| `VOICE_SPEEDS` | `1,1,1.5` | Velocidades sorteadas para ouvir cada áudio |
+| `VOICE_MAX_WAIT` | `120` | Tempo máximo ouvindo um áudio (s) |
 | `LOG_LEVEL` | `INFO` | Nível dos logs: `DEBUG`, `INFO`, `WARNING` ou `ERROR` |
 
 ## Logs
@@ -155,7 +161,8 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 
 - Todas as linhas de um mesmo atendimento têm o mesmo `chat` e `id`, o que facilita filtrar (`findstr id=7f3a` / `grep id=7f3a`).
 - `ms` é a duração da etapa. `rounds` é quantas respostas foram enviadas no atendimento (mais de 1 quando o cliente escreveu de novo enquanto a resposta era digitada). `tokens_in`/`tokens_out` vêm do provedor, quando ele informa. `finish=length` indica resposta cortada pelo `AI_MAX_TOKENS`, e gera um aviso.
-- Em `INFO` só aparecem metadados. O texto das mensagens dos clientes e das respostas da IA aparece **só em `DEBUG`**, junto com as execuções de JS e as verificações periódicas. Cuidado ao guardar ou compartilhar logs em `DEBUG`: são dados pessoais (LGPD).
+- Áudios geram `Listening to voice` (duração e velocidade) e `Voice transcribed` (tempo de transcrição). Se algo falhar, `Voice not transcribed`, e a IA recebe `[áudio sem transcrição]`.
+- Em `INFO` só aparecem metadados. O texto das mensagens dos clientes, das transcrições e das respostas da IA aparece **só em `DEBUG`**, junto com as execuções de JS e as verificações periódicas. Cuidado ao guardar ou compartilhar logs em `DEBUG`: são dados pessoais (LGPD).
 - Ao abrir o WhatsApp e a primeira conversa, o agente confere se encontra os elementos da página e registra `Selectors OK`. Se o WhatsApp mudar o site, aparece `Selector fallback used` / `Selectors using fallback` (um seletor reserva assumiu; continua funcionando, mas vale atualizar `app/js/selectors.js`) ou `Selectors not found` (o agente vai falhar).
 - As cores são desligadas quando a saída não é um terminal ou quando `NO_COLOR` está definido. Para salvar em arquivo: `python app/main.py 2> agent.log`.
 
@@ -173,6 +180,8 @@ app/
 ├── keyboard.py       # teclas e digitação via CDP
 ├── layout.py         # caracteres -> teclas do teclado ABNT2
 ├── human.py          # tempos com ritmo humano (reação, digitação, permanência)
+├── voice.py          # toca a mensagem de voz e pega o áudio da memória do navegador
+├── transcribe.py     # transcrição local com faster-whisper
 ├── ai.py             # monta as mensagens e chama a IA
 ├── js/               # scripts executados dentro do WhatsApp Web
 │   └── selectors.js  # seletores da página: acessibilidade (ARIA) primeiro, data-testid como reserva

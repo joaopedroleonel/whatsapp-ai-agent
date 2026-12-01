@@ -9,6 +9,11 @@ const SELECTORS = {
   header: ['[data-pre-plain-text]'],
   text: ['[data-testid="selectable-text"]'],
   mine: ['[aria-label="Você:"], [aria-label="You:"]', '[data-testid="msg-meta"] [aria-label]', '[data-icon="tail-out"]'],
+  sender: ['span[aria-label$=":"]'],
+  meta: ['[data-testid="msg-meta"]'],
+  voice: ['[aria-label="Mensagem de voz"], [aria-label="Voice message"]', '[role="slider"][aria-valuemax]'],
+  voicePlay: ['button[aria-label*="mensagem de voz" i], button[aria-label*="voice message" i]', 'button[tabindex="0"]'],
+  voiceSlider: ['[role="slider"][aria-valuemax]'],
 };
 
 const FALLBACKS = new Set();

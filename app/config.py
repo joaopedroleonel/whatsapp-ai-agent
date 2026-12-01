@@ -51,6 +51,12 @@ TYPING_DELAY_MIN = float(optional("TYPING_DELAY_MIN", "0.12"))
 TYPING_DELAY_MAX = float(optional("TYPING_DELAY_MAX", "0.25"))
 TYPING_MAX_SECONDS = float(optional("TYPING_MAX_SECONDS", "60"))
 
+VOICE_TRANSCRIBE = optional("VOICE_TRANSCRIBE", "true").lower() in ("true", "1", "yes", "sim")
+WHISPER_MODEL = optional("WHISPER_MODEL", "small")
+WHISPER_LANGUAGE = optional("WHISPER_LANGUAGE", "pt")
+VOICE_SPEEDS = [float(s) for s in optional("VOICE_SPEEDS", "1,1,1.5").split(",") if s.strip()]
+VOICE_MAX_WAIT = float(optional("VOICE_MAX_WAIT", "120"))
+
 LOG_LEVEL = optional("LOG_LEVEL", "INFO").upper()
 if LOG_LEVEL not in ("DEBUG", "INFO", "WARNING", "ERROR"):
     raise SystemExit(f"Invalid LOG_LEVEL: {LOG_LEVEL} (use DEBUG, INFO, WARNING or ERROR)")
