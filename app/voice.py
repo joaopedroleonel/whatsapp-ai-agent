@@ -5,7 +5,6 @@ from time import perf_counter
 import nodriver as uc
 
 from browser import load_js, run_js
-from config import VOICE_TRANSCRIBE
 from keyboard import click
 from log import elapsed_ms, get_logger
 from store import known_texts
@@ -96,7 +95,7 @@ async def fill_voice(tab, messages, pending):
     known = known_texts([m["id"] for m in voices])
     pending_ids = {m["id"] for m in pending}
     new = [m for m in voices if m["id"] in pending_ids and m["id"] not in known]
-    if VOICE_TRANSCRIBE and new:
+    if new:
         for m, text in zip(new, await listen(tab, new)):
             known[m["id"]] = f"[áudio] {text}" if text else "[áudio sem transcrição]"
     for m in voices:

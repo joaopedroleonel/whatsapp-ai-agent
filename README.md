@@ -194,7 +194,6 @@ Na primeira execução, leia o QR code com o celular (WhatsApp > Aparelhos conec
 | `AI_MAX_TOKENS` | `256` | Tamanho máximo da resposta |
 | `SENDER_NAME` | vazio | Nome em negrito antes de cada resposta (`*[Nome]*`) |
 | `BROWSER_PATH` | vazio (procura o Chrome) | Executável de outro navegador Chromium (Edge, Brave...) |
-| `VOICE_TRANSCRIBE` | `true` | Ouve e transcreve mensagens de voz (`false` = áudios chegam à IA como `[áudio]`) |
 | `WHISPER_MODEL` | `small` | Modelo do faster-whisper ou caminho local |
 | `LOG_LEVEL` | `INFO` | Nível dos logs: `DEBUG`, `INFO`, `WARNING` ou `ERROR` |
 

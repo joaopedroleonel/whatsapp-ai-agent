@@ -7,7 +7,7 @@ from openai import APIError
 import store
 from ai import reply
 from browser import start_whatsapp
-from config import AI_BASE_URL, AI_MODEL, SENDER_NAME, VOICE_TRANSCRIBE
+from config import AI_BASE_URL, AI_MODEL, SENDER_NAME
 from conversation import read_messages, unanswered, wait_sent
 from human import linger, poll_interval, reaction_delay
 from keyboard import prepare, press, type_text
@@ -112,9 +112,8 @@ def purge():
 
 async def main():
     setup_logging()
-    log.info("Iniciando", modelo=AI_MODEL, api=urlparse(AI_BASE_URL).netloc, audio=VOICE_TRANSCRIBE)
-    if VOICE_TRANSCRIBE:
-        preload()
+    log.info("Iniciando", modelo=AI_MODEL, api=urlparse(AI_BASE_URL).netloc)
+    preload()
     last_purge = purge()
     browser, tab = await start_whatsapp()
     log.info("WhatsApp Web pronto", dica="feche o navegador ou aperte Ctrl+C para sair")

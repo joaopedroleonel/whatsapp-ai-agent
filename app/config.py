@@ -23,7 +23,6 @@ BROWSER_PATH = env("BROWSER_PATH", "") or None
 if BROWSER_PATH and not Path(BROWSER_PATH).is_file():
     raise SystemExit(f"Navegador não encontrado em BROWSER_PATH: {BROWSER_PATH}")
 
-VOICE_TRANSCRIBE = env("VOICE_TRANSCRIBE", "true").lower() in ("true", "1", "yes", "sim")
 WHISPER_MODEL = env("WHISPER_MODEL", "small")
 
 LOG_LEVEL = env("LOG_LEVEL", "INFO").upper()
