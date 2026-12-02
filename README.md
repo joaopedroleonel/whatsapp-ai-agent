@@ -114,6 +114,33 @@ Você é o assistente de atendimento da Loja X no WhatsApp.
 ...
 ```
 
+### 3. Ferramentas (opcional)
+
+A IA pode chamar APIs do seu sistema durante o atendimento, para consultar um protocolo ou um pedido, abrir um chamado e assim por diante. As ferramentas são declaradas em `app/prompts/tools.toml`, sem programar:
+
+```bash
+cp app/prompts/tools.example.toml app/prompts/tools.toml
+```
+
+```toml
+[[tool]]
+name = "consultar_protocolo"
+description = "Consulta o status de um protocolo de atendimento pelo número."
+url = "https://api.minhaempresa.com/protocolos/{numero}"
+headers = { Authorization = "Bearer ${API_TOKEN}" }   # API_TOKEN fica no .env
+
+[tool.params.numero]
+type = "string"
+description = "Número do protocolo"
+required = true
+```
+
+- A IA decide sozinha quando chamar cada ferramenta e só preenche os parâmetros declarados. Ela nunca monta uma URL livre.
+- `{param}` é trocado pelo valor escolhido pela IA. `${VARIAVEL}` vem do `.env` e nunca é enviado para a IA.
+- Para ferramentas que criam ou alteram algo (`method = "POST"`…), use `confirm = true`: a IA confirma os dados com o cliente antes de chamar.
+- No máximo 3 chamadas por resposta, 10 s por requisição, e respostas acima de 4000 caracteres são cortadas antes de voltar para a IA.
+- O exemplo completo, com todos os campos, está em `app/prompts/tools.example.toml`. Sem `tools.toml`, a IA funciona normalmente, sem ferramentas.
+
 ## Uso
 
 ```bash
@@ -153,6 +180,7 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 - Todas as linhas de um mesmo atendimento têm o mesmo `chat` e `id`, o que facilita filtrar (`findstr id=7f3a` / `grep id=7f3a`).
 - `ms` é a duração da etapa. `rodadas` é quantas respostas foram enviadas no atendimento (mais de 1 quando o cliente escreveu de novo enquanto a resposta era digitada). `tokens_in`/`tokens_out` vêm do provedor, quando ele informa. `fim=length` indica resposta cortada pelo `AI_MAX_TOKENS`, e gera um aviso.
 - Áudios geram `Ouvindo áudio` (duração e se foi emendado pelo WhatsApp) e `Áudio transcrito` (tempo de transcrição). Se algo falhar, aparece `Áudio não transcrito`, e a IA recebe `[áudio sem transcrição]`.
+- Ferramentas geram `Ferramenta chamada` (nome, status HTTP e tempo) ou `Ferramenta falhou`. Os parâmetros e as respostas só aparecem em `DEBUG`. Quando houve ferramenta, `Resposta gerada` mostra `ferramentas=N`.
 - Imagens geram `Imagem anexada` (tamanho e dimensões). Se o modelo recusar a imagem, aparece `Imagem não aceita pela IA`, e o pedido é refeito só com o texto `[imagem]`. Um tipo de mensagem desconhecido gera `Mensagem de tipo desconhecido`.
 - Em `INFO` só aparecem metadados. O texto das mensagens dos clientes, das transcrições e das respostas da IA aparece **só em `DEBUG`**, junto com as execuções de JS e as verificações periódicas. Cuidado ao guardar ou compartilhar logs em `DEBUG`: são dados pessoais (LGPD).
 - Ao abrir o WhatsApp e a primeira conversa, o agente confere se encontra os elementos da página e registra `Seletores OK`. Se o WhatsApp mudar o site, aparece `Seletores não encontrados` com os elementos que sumiram; é preciso atualizar `app/js/selectors.js`.
@@ -188,7 +216,8 @@ app/
 ├── transcribe.py     # transcrição local com faster-whisper
 ├── media.py          # marca os tipos de mensagem e anexa as imagens ao pedido
 ├── store.py          # banco SQLite com o texto das conversas (app/data/agent.db)
-├── ai.py             # monta as mensagens e chama a IA
+├── ai.py             # monta as mensagens e chama a IA (com o laço de ferramentas)
+├── tools.py          # lê app/prompts/tools.toml e executa as requisições
 ├── js/               # scripts executados dentro do WhatsApp Web
 │   └── selectors.js  # seletores da página, pelos rótulos de acessibilidade (ARIA)
 └── prompts/          # instructions.md (não versionado)

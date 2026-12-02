@@ -1,0 +1,46 @@
+# Ferramentas que a IA pode chamar durante o atendimento.
+# Copie para app/prompts/tools.toml e ajuste. Sem tools.toml, a IA não usa ferramentas.
+#
+# Cada [[tool]] vira uma ferramenta. Campos:
+#   name         nome da ferramenta (sem espaços)
+#   description  quando a IA deve usar; escreva como se explicasse para uma pessoa
+#   method       GET (padrão), POST, PUT, PATCH ou DELETE
+#   url          endereço; {param} é trocado pelo valor que a IA escolher
+#   query        parâmetros da URL (?a=b)
+#   headers      cabeçalhos; use ${VARIAVEL} para ler segredos do .env (eles nunca vão para a IA)
+#   body         corpo JSON (POST/PUT/PATCH); "{param}" sozinho mantém o tipo (número, true/false)
+#   confirm      true = a IA precisa confirmar os dados com o cliente antes de chamar
+#   timeout      segundos (padrão 10)
+#   [tool.params.<nome>]  cada parâmetro que a IA preenche: type, description, required, enum
+
+[[tool]]
+name = "consultar_protocolo"
+description = "Consulta o status de um protocolo de atendimento pelo número."
+method = "GET"
+url = "https://api.minhaempresa.com/protocolos/{numero}"
+headers = { Authorization = "Bearer ${API_TOKEN}" }
+
+[tool.params.numero]
+type = "string"
+description = "Número do protocolo, só os dígitos"
+required = true
+
+[[tool]]
+name = "abrir_protocolo"
+description = "Abre um protocolo de atendimento com o assunto e a descrição do problema do cliente."
+method = "POST"
+url = "https://api.minhaempresa.com/protocolos"
+headers = { Authorization = "Bearer ${API_TOKEN}" }
+body = { assunto = "{assunto}", descricao = "{descricao}", origem = "whatsapp" }
+confirm = true
+
+[tool.params.assunto]
+type = "string"
+description = "Assunto curto, em poucas palavras"
+required = true
+enum = ["troca", "defeito", "entrega", "outro"]
+
+[tool.params.descricao]
+type = "string"
+description = "Descrição do problema, nas palavras do cliente"
+required = true
