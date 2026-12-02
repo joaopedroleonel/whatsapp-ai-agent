@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/6828e377-2013-4b51-97e8-50ebd679c07f
 2. A cada ~2 segundos, procura conversas com o contador de mensagens não lidas. Espera um tempo aleatório (de 2 a 10 s) antes de abrir, como alguém que acabou de ver a notificação. Enquanto isso, a conversa continua não lida e as mensagens em sequência se acumulam.
 3. Chega na conversa pelo teclado (TAB e setas) e a abre com Enter.
 4. Lê as mensagens e separa as **não respondidas** (as do cliente depois da sua última mensagem).
-5. Envia para a IA, num único pedido, as instruções de `app/prompts/agent.toml`, o histórico da conversa e todas as mensagens pendentes juntas.
+5. Envia para a IA, num único pedido, as instruções de `app/settings/agent.toml`, o histórico da conversa e todas as mensagens pendentes juntas.
 6. Digita a resposta tecla por tecla, como um teclado ABNT2: Shift para as maiúsculas e tecla morta para os acentos. O ritmo é humano (~5 caracteres/s, com pausas em espaços e pontuação). Depois aperta Enter. Travessões, reticências e aspas curvas viram `-`, `...` e aspas retas. Emojis entram como no seletor de emoji do Windows.
    - **Mensagens de voz:** o agente aperta play (o navegador fica sempre mudo), e o cliente vê o áudio como ouvido. Áudios seguidos são emendados pelo próprio WhatsApp, então o agente só clica no primeiro e acompanha a reprodução até o fim. Depois de ouvir tudo, pega na memória do navegador os arquivos que o WhatsApp já carregou e transcreve com Whisper local (`faster-whisper`, na CPU). Essa leitura congela a página por uns 2 segundos, por isso é feita uma vez só, quando nada está tocando. Para a IA, o áudio chega como `[áudio] <transcrição>`. Nenhum arquivo de áudio é gravado em disco. Só o modelo do Whisper é baixado, uma vez (~460 MB no `small`).
    - **Imagens:** a imagem que o WhatsApp já mostra na conversa é lida da memória do navegador e enviada junto com o pedido para a IA, que consegue analisá-la (o modelo precisa aceitar imagens, como o Claude). Nada é gravado em disco, mas a imagem vai para o provedor de IA. Até 4 imagens novas por resposta; as antigas aparecem só como `[imagem]`.
@@ -85,13 +85,13 @@ BROWSER_PATH=C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe
 
 ### 2. Arquivo do agente (`agent.toml`)
 
-As instruções da IA e as ferramentas ficam num arquivo só, `app/prompts/agent.toml`. Copie o exemplo e ajuste:
+As instruções da IA e as ferramentas ficam num arquivo só, `app/settings/agent.toml`. Copie o exemplo e ajuste:
 
 ```bash
-cp app/prompts/agent.example.toml app/prompts/agent.toml
+cp app/settings/agent.example.toml app/settings/agent.toml
 ```
 
-A pasta `app/prompts/` fica fora do Git (só o `.gitkeep` e o `agent.example.toml` são versionados), então o seu prompt e as suas ferramentas não são publicados.
+A pasta `app/settings/` fica fora do Git (só o `agent.example.toml` é versionado), então o seu prompt e as suas ferramentas não são publicados.
 
 **Instruções (obrigatório):** o prompt de sistema, com quem é o atendente, as regras e as informações do seu negócio. Entre `'''` e `'''` o texto entra exatamente como está, então pode usar markdown e aspas à vontade:
 
@@ -258,12 +258,12 @@ app/
 ├── transcribe.py     # transcrição local com faster-whisper
 ├── media.py          # marca os tipos de mensagem e anexa as imagens ao pedido
 ├── store.py          # banco SQLite com o texto das conversas (app/data/agent.db)
-├── agent_config.py   # lê app/prompts/agent.toml (instruções e ferramentas)
+├── agent_config.py   # lê app/settings/agent.toml (instruções e ferramentas)
 ├── ai.py             # monta as mensagens e chama a IA (com o laço de ferramentas)
 ├── tools.py          # valida as ferramentas do agent.toml e executa as requisições
 ├── js/               # scripts executados dentro do WhatsApp Web
 │   └── selectors.js  # seletores da página, pelos rótulos de acessibilidade (ARIA)
-└── prompts/          # agent.toml (não versionado) e agent.example.toml
+└── settings/         # agent.toml (não versionado) e agent.example.toml
 ```
 
 ## Limitações

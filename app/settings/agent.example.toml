@@ -1,4 +1,4 @@
-# Copie para app/prompts/agent.toml e ajuste. Detalhes de cada campo no README.
+# Copie para app/settings/agent.toml e ajuste. Detalhes de cada campo no README.
 
 # ===== Instruções da IA (obrigatório) =====
 # O texto entre ''' entra exatamente como está (markdown, aspas e barras sem escape).

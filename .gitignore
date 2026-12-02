@@ -2,7 +2,6 @@
 .env
 app/browser-profile/
 app/data/
-app/prompts/*
-!app/prompts/.gitkeep
-!app/prompts/agent.example.toml
+app/settings/*
+!app/settings/agent.example.toml
 __pycache__/

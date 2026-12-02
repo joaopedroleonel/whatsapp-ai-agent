@@ -1,12 +1,12 @@
 import tomllib
 from pathlib import Path
 
-AGENT_FILE = Path(__file__).parent / "prompts" / "agent.toml"
+AGENT_FILE = Path(__file__).parent / "settings" / "agent.toml"
 
 
 def read(path=AGENT_FILE):
     if not path.is_file():
-        raise SystemExit(f"Faltando {path.name} em app/prompts (copie o agent.example.toml)")
+        raise SystemExit(f"Faltando {path.name} em app/settings (copie o agent.example.toml)")
     try:
         with open(path, "rb") as file:
             data = tomllib.load(file)
