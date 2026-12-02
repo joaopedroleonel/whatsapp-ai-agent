@@ -222,11 +222,11 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 
 ## Dados guardados
 
-As mensagens que o agente lê ficam em um banco SQLite, `app/data/agent.db`, fora do Git. Com ele:
+O agente grava num banco SQLite, `app/data/agent.db` (fora do Git), só duas coisas: **as mensagens do cliente que ele vai responder** e **as respostas que ele mesmo enviou**. Com isso:
 
-- a IA recebe as **últimas 30 mensagens** da conversa como histórico, mesmo as que já saíram da tela;
-- um áudio transcrito não é ouvido de novo, nem depois de reiniciar, e no histórico aparece a transcrição;
-- o agente sabe quais respostas foram dele. Uma resposta mandada por uma pessoa pelo celular chega à IA como `[atendente humano] …`.
+- a IA recebe como histórico as **últimas 30 mensagens que ela atendeu** naquela conversa;
+- o que um atendente humano conversa com o cliente, pelo celular ou pelo WhatsApp Web, **nunca é gravado nem enviado para a IA**, porque pode ter dados sensíveis;
+- um áudio transcrito não é ouvido de novo, nem depois de reiniciar.
 
 Só fica guardado **texto**: o texto das mensagens, as transcrições e as marcações (`[imagem] legenda`, `[documento: nome.pdf]`…). Áudio e imagem nunca são gravados. Ainda assim, são dados pessoais dos clientes (LGPD).
 

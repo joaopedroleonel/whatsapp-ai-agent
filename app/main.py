@@ -47,7 +47,7 @@ async def answer_rounds(tab, chat):
             log.info("Mensagens novas após a resposta", pendentes=len(pending), rodada=rounds)
         await fill_voice(tab, messages, pending)
         describe(messages)
-        store.save(chat, messages)
+        store.save_received(chat, pending)
         images = await attach_images(tab, pending)
         answer = await reply(store.history(chat, {m["id"] for m in pending}), pending, images)
         answered += len(pending)
@@ -62,7 +62,7 @@ async def answer_rounds(tab, chat):
         if not sent_id:
             log.warning("Envio não confirmado", detalhe="parando para evitar resposta duplicada")
             break
-        store.mark_sent(chat, sent_id, text)
+        store.save_sent(chat, sent_id, text)
         sent += len(text)
         await asyncio.sleep(linger())
     return answered, sent, rounds
