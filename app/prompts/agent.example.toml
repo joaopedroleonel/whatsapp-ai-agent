@@ -5,6 +5,10 @@ Você é o atendente da Loja X no WhatsApp.
 Responda de forma curta e educada. Não invente preços nem prazos.
 '''
 
+# Opcional: parâmetros extras para o provedor de IA (ex.: OpenRouter sem raciocínio)
+# [extra_body]
+# reasoning = { enabled = false }
+
 # Opcional: ferramentas que a IA pode chamar (todos os campos no README)
 [[tool]]
 name = "consultar_pedido"

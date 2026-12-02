@@ -61,15 +61,8 @@ Exemplos de provedor:
 ```ini
 # OpenRouter
 AI_BASE_URL=https://openrouter.ai/api/v1
-AI_MODEL=google/gemma-4-31b-it:free
-AI_API_KEY=sk-or-...
-AI_EXTRA_BODY={"reasoning": {"enabled": false}}
-
-# OpenRouter com um provedor fixo (sem trocar de provedor se ele falhar)
-AI_BASE_URL=https://openrouter.ai/api/v1
 AI_MODEL=anthropic/claude-haiku-5.5
 AI_API_KEY=sk-or-...
-AI_EXTRA_BODY={"provider": {"only": ["amazon-bedrock"], "allow_fallbacks": false}, "reasoning": {"enabled": false}}
 
 # OpenAI
 AI_BASE_URL=https://api.openai.com/v1
@@ -119,6 +112,14 @@ Você é o assistente de atendimento da Loja X no WhatsApp.
 ```
 
 O agente acrescenta sozinho ao prompt a explicação das marcações (`[áudio]`, `[imagem]`, `[documento: …]`…), então você não precisa explicá-las.
+
+**Parâmetros extras do provedor (opcional):** o que estiver em `[extra_body]` vai junto em cada pedido para a IA. Precisa vir **antes** dos blocos `[[tool]]`. Exemplo para o OpenRouter, desligando o raciocínio e fixando o provedor (sem trocar de provedor se ele falhar):
+
+```toml
+[extra_body]
+reasoning = { enabled = false }
+provider = { only = ["amazon-bedrock"], allow_fallbacks = false }
+```
 
 **Ferramentas (opcional):** a IA pode chamar APIs do seu sistema durante o atendimento, para consultar um protocolo ou um pedido, abrir um chamado e assim por diante. Cada bloco `[[tool]]` vira uma ferramenta:
 
@@ -190,7 +191,6 @@ Na primeira execução, leia o QR code com o celular (WhatsApp > Aparelhos conec
 | `AI_BASE_URL` | **obrigatória** | URL da API compatível com OpenAI |
 | `AI_MODEL` | **obrigatória** | Modelo a usar |
 | `AI_API_KEY` | `none` | Chave da API |
-| `AI_EXTRA_BODY` | vazio | Parâmetros extras do provedor, em JSON |
 | `AI_MAX_TOKENS` | `256` | Tamanho máximo da resposta |
 | `SENDER_NAME` | vazio | Nome em negrito antes de cada resposta (`*[Nome]*`) |
 | `BROWSER_PATH` | vazio (procura o Chrome) | Executável de outro navegador Chromium (Edge, Brave...) |

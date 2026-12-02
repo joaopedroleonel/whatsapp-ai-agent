@@ -5,7 +5,7 @@ from openai import AsyncOpenAI, BadRequestError
 
 import tools
 from agent_config import AGENT
-from config import AI_API_KEY, AI_BASE_URL, AI_EXTRA_BODY, AI_MAX_TOKENS, AI_MODEL, SENDER_NAME
+from config import AI_API_KEY, AI_BASE_URL, AI_MAX_TOKENS, AI_MODEL, SENDER_NAME
 from log import elapsed_ms, get_logger
 
 TEMPERATURE = 0.2
@@ -60,7 +60,7 @@ def build_messages(history, pending, images=()):
 async def complete(messages, allow_tools=True):
     extra = {"tools": tools.definitions(), "tool_choice": "auto" if allow_tools else "none"} if tools.TOOLS else {}
     return await client.chat.completions.create(
-        model=AI_MODEL, messages=messages, temperature=TEMPERATURE, max_tokens=AI_MAX_TOKENS, extra_body=AI_EXTRA_BODY, **extra,
+        model=AI_MODEL, messages=messages, temperature=TEMPERATURE, max_tokens=AI_MAX_TOKENS, extra_body=AGENT.get("extra_body", {}), **extra,
     )
 
 

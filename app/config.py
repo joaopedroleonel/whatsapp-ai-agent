@@ -1,4 +1,3 @@
-import json
 import os
 from pathlib import Path
 
@@ -17,7 +16,6 @@ def env(name, default=None):
 AI_BASE_URL = env("AI_BASE_URL")
 AI_MODEL = env("AI_MODEL")
 AI_API_KEY = env("AI_API_KEY", "none")
-AI_EXTRA_BODY = json.loads(env("AI_EXTRA_BODY", "{}"))
 AI_MAX_TOKENS = int(env("AI_MAX_TOKENS", "256"))
 SENDER_NAME = env("SENDER_NAME", "")
 

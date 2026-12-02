@@ -14,6 +14,8 @@ def read(path=AGENT_FILE):
         raise SystemExit(f"Erro em {path.name}: {e}")
     if not str(data.get("instructions", "")).strip():
         raise SystemExit(f"{path.name}: falta o texto em instructions = '''...'''")
+    if not isinstance(data.get("extra_body", {}), dict):
+        raise SystemExit(f"{path.name}: extra_body precisa ser uma tabela [extra_body]")
     return data
 
 
