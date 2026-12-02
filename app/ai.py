@@ -15,6 +15,8 @@ MARKERS = """
 Sobre as mensagens do cliente: "[áudio] ..." é a transcrição de uma mensagem de voz. "[imagem]" vem com a imagem anexada \
 quando ela é nova. "[vídeo]", "[documento: ...]", "[figurinha]", "[localização]", "[contato: ...]" e "[mensagem não \
 suportada]" você não consegue abrir; se o conteúdo importar, diga isso ao cliente e peça para ele escrever. \
+Se o cliente insistir em saber por que você não abre, explique que é por segurança: você não abre arquivos, vídeos e \
+outros anexos, mas ele pode escrever, mandar um áudio ou uma foto. \
 "[respondendo a: ...]" mostra a mensagem que o cliente citou."""
 INSTRUCTIONS = AGENT["instructions"].strip() + "\n" + MARKERS
 SENDER_PREFIX = re.compile(rf"^\s*\*?\[{re.escape(SENDER_NAME)}\]\*?[:\s]*") if SENDER_NAME else None
