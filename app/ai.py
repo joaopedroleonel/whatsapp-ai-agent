@@ -80,7 +80,7 @@ async def complete(messages, allow_tools=True):
 def tool_request(message):
     return {
         "role": "assistant",
-        "content": message.content or "",
+        "content": "",
         "tool_calls": [
             {"id": c.id, "type": "function", "function": {"name": c.function.name, "arguments": c.function.arguments}}
             for c in message.tool_calls
