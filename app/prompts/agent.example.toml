@@ -1,70 +1,17 @@
-# Configuração do agente: as instruções da IA e as ferramentas que ela pode chamar.
-# Copie para app/prompts/agent.toml (que fica fora do Git) e ajuste.
+# Copie para app/prompts/agent.toml e ajuste.
 
-# ===== Instruções da IA (obrigatório) =====
-# Entre ''' e ''' o texto entra exatamente como está: pode usar markdown, aspas e barras sem escape.
-# Só não pode aparecer ''' dentro do texto.
 instructions = '''
-# Atendente da Loja X
-
-Você é o assistente de atendimento da Loja X no WhatsApp.
-
-## Regras
-- Responda só sobre a Loja X. Para outros assuntos, responda: "Só posso ajudar com assuntos da Loja X."
-- Use apenas as informações deste documento e das ferramentas. Nunca invente preços, prazos ou condições.
-- Se não souber, diga: "Vou chamar alguém da equipe para te ajudar com isso."
-- Respostas curtas, de 1 a 4 frases, em tom de conversa de WhatsApp.
-- Formatação do WhatsApp: *negrito* com um asterisco só, _itálico_ com sublinhado.
-
-## Produtos
-- Produto A: R$ 10,00
-
-## Horários e contato
-- Segunda a sexta, das 9h às 18h.
+Você é o atendente da Loja X no WhatsApp.
+Responda de forma curta e educada. Não invente preços nem prazos.
 '''
 
-# ===== Ferramentas (opcional) =====
-# Cada [[tool]] vira uma ferramenta que a IA pode chamar. Sem nenhum [[tool]], a IA não usa ferramentas.
-# Campos:
-#   name         nome da ferramenta (sem espaços)
-#   description  quando a IA deve usar; escreva como se explicasse para uma pessoa
-#   method       GET (padrão), POST, PUT, PATCH ou DELETE
-#   url          endereço; {param} é trocado pelo valor que a IA escolher
-#   query        parâmetros da URL (?a=b)
-#   headers      cabeçalhos; use ${VARIAVEL} para ler segredos do .env (eles nunca vão para a IA)
-#   body         corpo JSON (POST/PUT/PATCH); "{param}" sozinho mantém o tipo (número, true/false)
-#   confirm      true = a IA precisa confirmar os dados com o cliente antes de chamar
-#   timeout      segundos (padrão 10)
-#   [tool.params.<nome>]  cada parâmetro que a IA preenche: type, description, required, enum
-
+# Opcional: ferramentas que a IA pode chamar (todos os campos no README)
 [[tool]]
-name = "consultar_protocolo"
-description = "Consulta o status de um protocolo de atendimento pelo número."
-method = "GET"
-url = "https://api.minhaempresa.com/protocolos/{numero}"
-headers = { Authorization = "Bearer ${API_TOKEN}" }
+name = "consultar_pedido"
+description = "Consulta o status de um pedido pelo número."
+url = "https://api.minhaloja.com/pedidos/{numero}"
 
 [tool.params.numero]
 type = "string"
-description = "Número do protocolo, só os dígitos"
-required = true
-
-[[tool]]
-name = "abrir_protocolo"
-description = "Abre um protocolo de atendimento com o assunto e a descrição do problema do cliente."
-method = "POST"
-url = "https://api.minhaempresa.com/protocolos"
-headers = { Authorization = "Bearer ${API_TOKEN}" }
-body = { assunto = "{assunto}", descricao = "{descricao}", origem = "whatsapp" }
-confirm = true
-
-[tool.params.assunto]
-type = "string"
-description = "Assunto curto, em poucas palavras"
-required = true
-enum = ["troca", "defeito", "entrega", "outro"]
-
-[tool.params.descricao]
-type = "string"
-description = "Descrição do problema, nas palavras do cliente"
+description = "Número do pedido"
 required = true

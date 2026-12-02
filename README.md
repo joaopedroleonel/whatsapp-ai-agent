@@ -139,7 +139,40 @@ required = true
 - `{param}` é trocado pelo valor escolhido pela IA. `${VARIAVEL}` vem do `.env` e nunca é enviado para a IA.
 - Para ferramentas que criam ou alteram algo (`method = "POST"`…), use `confirm = true`: a IA confirma os dados com o cliente antes de chamar.
 - No máximo 3 chamadas por resposta, 10 s por requisição, e respostas acima de 4000 caracteres são cortadas antes de voltar para a IA.
-- O exemplo completo, com todos os campos, está em `app/prompts/agent.example.toml`. Sem nenhum `[[tool]]`, a IA funciona normalmente, sem ferramentas.
+- Sem nenhum `[[tool]]`, a IA funciona normalmente, sem ferramentas.
+
+Campos de cada `[[tool]]`:
+
+| Campo | Para quê |
+|---|---|
+| `name` | Nome da ferramenta, sem espaços |
+| `description` | Quando a IA deve usar; escreva como se explicasse para uma pessoa |
+| `url` | Endereço. `{param}` é trocado pelo valor que a IA escolher |
+| `method` | `GET` (padrão), `POST`, `PUT`, `PATCH` ou `DELETE` |
+| `query` | Parâmetros da URL, ex.: `query = { busca = "{nome}" }` |
+| `headers` | Cabeçalhos, ex.: `headers = { Authorization = "Bearer ${API_TOKEN}" }` |
+| `body` | Corpo JSON para `POST`/`PUT`/`PATCH`, ex.: `body = { assunto = "{assunto}" }` |
+| `confirm` | `true` = a IA confirma os dados com o cliente antes de chamar |
+| `timeout` | Segundos (padrão 10) |
+| `[tool.params.<nome>]` | Cada parâmetro que a IA preenche: `type`, `description`, `required`, `enum` |
+
+Exemplo de ferramenta que cria algo:
+
+```toml
+[[tool]]
+name = "abrir_protocolo"
+description = "Abre um protocolo com o problema do cliente."
+method = "POST"
+url = "https://api.minhaempresa.com/protocolos"
+headers = { Authorization = "Bearer ${API_TOKEN}" }
+body = { descricao = "{descricao}", origem = "whatsapp" }
+confirm = true
+
+[tool.params.descricao]
+type = "string"
+description = "O problema, nas palavras do cliente"
+required = true
+```
 - Se o arquivo tiver um erro, como TOML inválido, parâmetro não declarado ou variável que falta no `.env`, o agente não inicia e diz o que está errado.
 
 ## Uso
