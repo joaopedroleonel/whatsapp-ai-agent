@@ -162,6 +162,7 @@ Campos de cada `[[tool]]`:
 | `confirm` | `true` = a IA confirma os dados com o cliente antes de chamar |
 | `timeout` | Segundos (padrão 10) |
 | `[tool.params.<nome>]` | Cada parâmetro que a IA preenche: `type`, `description`, `required`, `enum` |
+| `{contact}` | Campo reservado, preenchido pelo próprio agente com o nome ou número da conversa no WhatsApp. Pode ir na `url`, `query`, `body` ou `headers` sem declarar em `params` e nunca é mostrado à IA, então ela não consegue trocar o contato |
 
 Exemplo de ferramenta que cria algo:
 
@@ -220,6 +221,7 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 - `ms` é a duração da etapa. `rodadas` é quantas respostas foram enviadas no atendimento (mais de 1 quando o cliente escreveu de novo enquanto a resposta era digitada). `tokens_in`/`tokens_out` vêm do provedor, quando ele informa. `fim=length` indica resposta cortada pelo `AI_MAX_TOKENS`, e gera um aviso.
 - Áudios geram `Ouvindo áudio` (duração e se foi emendado pelo WhatsApp) e `Áudio transcrito` (tempo de transcrição). Se algo falhar, aparece `Áudio não transcrito`, e a IA recebe `[áudio sem transcrição]`.
 - Uma conversa não lida de um contato numa lista ignorada gera `Conversa ignorada` (com o nome da lista), uma vez por conversa.
+- Se a IA escrever uma chamada de ferramenta como texto na resposta, a linha é removida antes de digitar e aparece `Chamada de ferramenta escrita como texto removida da resposta`.
 - Ferramentas geram `Ferramenta chamada` (nome, status HTTP e tempo) ou `Ferramenta falhou`. Os parâmetros e as respostas só aparecem em `DEBUG`. Quando houve ferramenta, `Resposta gerada` mostra `ferramentas=N`.
 - Imagens geram `Imagem anexada` (tamanho e dimensões). Se o modelo recusar a imagem, aparece `Imagem não aceita pela IA`, e o pedido é refeito só com o texto `[imagem]`. Um tipo de mensagem desconhecido gera `Mensagem de tipo desconhecido`.
 - Em `INFO` só aparecem metadados. O texto das mensagens dos clientes, das transcrições e das respostas da IA aparece **só em `DEBUG`**, junto com as execuções de JS e as verificações periódicas. Cuidado ao guardar ou compartilhar logs em `DEBUG`: são dados pessoais (LGPD).

@@ -1,3 +1,4 @@
+import json
 import re
 from time import perf_counter
 
@@ -23,6 +24,25 @@ SENDER_PREFIX = re.compile(rf"^\s*\*?\[{re.escape(SENDER_NAME)}\]\*?[:\s]*") if 
 
 client = AsyncOpenAI(base_url=AI_BASE_URL, api_key=AI_API_KEY, timeout=TIMEOUT)
 log = get_logger("ai")
+
+
+def looks_like_tool_call(line):
+    line = line.strip().strip("`")
+    if not line.startswith("{"):
+        return False
+    try:
+        data = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(data, dict) and "name" in data and ("arguments" in data or "parameters" in data)
+
+
+def strip_tool_text(text):
+    lines = text.splitlines()
+    kept = [line for line in lines if not looks_like_tool_call(line)]
+    if len(kept) != len(lines):
+        log.warning("Chamada de ferramenta escrita como texto removida da resposta")
+    return "\n".join(kept).strip()
 
 
 def strip_sender(text):
@@ -68,7 +88,7 @@ def tool_request(message):
     }
 
 
-async def reply(history, pending, images=()):
+async def reply(history, pending, images=(), chat=None):
     messages = build_messages(history, pending, images)
     log.debug("Chamando a IA", mensagens_enviadas=len(messages), imagens=len(images), ferramentas=len(tools.TOOLS))
     start = perf_counter()
@@ -91,11 +111,11 @@ async def reply(history, pending, images=()):
         messages.append(tool_request(choice.message))
         for call in choice.message.tool_calls:
             calls += 1
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": await tools.execute(call.function.name, call.function.arguments)})
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": await tools.execute(call.function.name, call.function.arguments, {"contact": chat})})
         if calls >= MAX_TOOL_CALLS:
             log.warning("Limite de ferramentas atingido", chamadas=calls)
         response = await complete(messages, allow_tools=calls < MAX_TOOL_CALLS)
-    answer = strip_sender((choice.message.content or "").strip()).strip()
+    answer = strip_tool_text(strip_sender((choice.message.content or "").strip()).strip())
     log.info(
         "Resposta gerada", ms=elapsed_ms(start), chars=len(answer), fim=choice.finish_reason,
         tokens_in=tokens_in or None, tokens_out=tokens_out or None, ferramentas=calls or None,

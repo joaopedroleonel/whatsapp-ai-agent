@@ -50,7 +50,7 @@ async def answer_rounds(tab, chat):
         describe(messages)
         store.save_received(chat, pending)
         images = await attach_images(tab, pending)
-        answer = await reply(store.history(chat, {m["id"] for m in pending}), pending, images)
+        answer = await reply(store.history(chat, {m["id"] for m in pending}), pending, images, chat)
         answered += len(pending)
         seen = (seen or set()) | {m["id"] for m in messages}
         if not answer:

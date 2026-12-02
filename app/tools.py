@@ -15,6 +15,7 @@ METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 PARAM_FIELDS = ("type", "description", "enum")
 PLACEHOLDER = re.compile(r"(?<!\$)\{(\w+)\}")
 ENV_VAR = re.compile(r"\$\{(\w+)\}")
+RESERVED = {"contact"}
 CONFIRM_NOTE = " Antes de chamar, confirme os dados com o cliente e só siga se ele concordar."
 
 log = get_logger("tools")
@@ -55,9 +56,9 @@ def validate(spec):
     spec["method"] = method
     params = spec.setdefault("params", {})
     used = placeholders([spec["url"], spec.get("query", {}), spec.get("body", {}), spec.get("headers", {})])
-    if unknown := used - params.keys():
+    if unknown := used - params.keys() - RESERVED:
         raise SystemExit(f"agent.toml: {name} usa {sorted(unknown)} sem declarar em params")
-    if optional_in_url := [p for p in placeholders(spec["url"]) if not params[p].get("required")]:
+    if optional_in_url := [p for p in placeholders(spec["url"]) - RESERVED if not params[p].get("required")]:
         raise SystemExit(f"agent.toml: {name} usa {optional_in_url} na URL; esses params precisam de required = true")
 
 
@@ -102,12 +103,12 @@ def fill(value, args, in_url=False):
     return PLACEHOLDER.sub(lambda m: quote(str(args.get(m.group(1), "")), safe="") if in_url else str(args.get(m.group(1), "")), value)
 
 
-async def execute(name, arguments):
+async def execute(name, arguments, context=None):
     spec = TOOLS.get(name)
     if not spec:
         return f"erro: ferramenta desconhecida: {name}"
     try:
-        args = json.loads(arguments or "{}")
+        args = {**json.loads(arguments or "{}"), **(context or {})}
     except json.JSONDecodeError:
         return "erro: argumentos inválidos"
     if missing := [p for p, d in spec["params"].items() if d.get("required") and args.get(p) in (None, "")]:
