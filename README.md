@@ -218,7 +218,7 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 ```
 
 - Todas as linhas de um mesmo atendimento têm o mesmo `chat` e `id`, o que facilita filtrar (`findstr id=7f3a` / `grep id=7f3a`).
-- `ms` é a duração da etapa. `rodadas` é quantas respostas foram enviadas no atendimento (mais de 1 quando o cliente escreveu de novo enquanto a resposta era digitada). `tokens_in`/`tokens_out` vêm do provedor, quando ele informa. `fim=length` indica resposta cortada pelo `AI_MAX_TOKENS`, e gera um aviso.
+- `ms` é a duração da etapa. `rodadas` é quantas respostas foram enviadas no atendimento (mais de 1 quando o cliente escreveu de novo enquanto a resposta era digitada). `tokens_in`/`tokens_out` vêm do provedor, quando ele informa, e `tokens_cache` é a parte da entrada lida do cache (com modelos Claude, as instruções e as ferramentas vão marcadas para cache e saem bem mais baratas a partir do segundo pedido). `fim=length` indica resposta cortada pelo `AI_MAX_TOKENS`, e gera um aviso.
 - Áudios geram `Ouvindo áudio` (duração e se foi emendado pelo WhatsApp) e `Áudio transcrito` (tempo de transcrição). Se algo falhar, aparece `Áudio não transcrito`, e a IA recebe `[áudio sem transcrição]`.
 - Uma conversa não lida de um contato numa lista ignorada gera `Conversa ignorada` (com o nome da lista), uma vez por conversa.
 - Se a IA escrever uma chamada de ferramenta como texto na resposta, a linha é removida antes de digitar e aparece `Chamada de ferramenta escrita como texto removida da resposta`.

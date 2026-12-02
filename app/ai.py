@@ -20,6 +20,7 @@ Se o cliente insistir em saber por que você não abre, explique que é por segu
 outros anexos, mas ele pode escrever, mandar um áudio ou uma foto. \
 "[respondendo a: ...]" mostra a mensagem que o cliente citou."""
 INSTRUCTIONS = AGENT["instructions"].strip() + "\n" + MARKERS
+CACHE_PROMPT = "claude" in AI_MODEL.lower()
 SENDER_PREFIX = re.compile(rf"^\s*\*?\[{re.escape(SENDER_NAME)}\]\*?[:\s]*") if SENDER_NAME else None
 
 client = AsyncOpenAI(base_url=AI_BASE_URL, api_key=AI_API_KEY, timeout=TIMEOUT)
@@ -55,8 +56,14 @@ def history_turn(message):
     return ("assistant", strip_sender(message["text"])) if message["fromMe"] else ("user", message["text"])
 
 
+def system_message():
+    if CACHE_PROMPT:
+        return {"role": "system", "content": [{"type": "text", "text": INSTRUCTIONS, "cache_control": {"type": "ephemeral"}}]}
+    return {"role": "system", "content": INSTRUCTIONS}
+
+
 def build_messages(history, pending, images=()):
-    messages = [{"role": "system", "content": INSTRUCTIONS}]
+    messages = [system_message()]
     turns = [history_turn(m) for m in history]
     turns += [("user", m["text"]) for m in pending]
     for role, text in turns:
@@ -100,11 +107,13 @@ async def reply(history, pending, images=(), chat=None):
         log.warning("Imagem não aceita pela IA", detalhe=str(e)[:200])
         messages = build_messages(history, pending)
         response = await complete(messages)
-    tokens_in = tokens_out = calls = 0
+    tokens_in = tokens_out = tokens_cached = calls = 0
     while True:
         if response.usage:
             tokens_in += response.usage.prompt_tokens or 0
             tokens_out += response.usage.completion_tokens or 0
+            details = response.usage.prompt_tokens_details
+            tokens_cached += (details.cached_tokens or 0) if details else 0
         choice = response.choices[0]
         if not choice.message.tool_calls:
             break
@@ -118,7 +127,7 @@ async def reply(history, pending, images=(), chat=None):
     answer = strip_tool_text(strip_sender((choice.message.content or "").strip()).strip())
     log.info(
         "Resposta gerada", ms=elapsed_ms(start), chars=len(answer), fim=choice.finish_reason,
-        tokens_in=tokens_in or None, tokens_out=tokens_out or None, ferramentas=calls or None,
+        tokens_in=tokens_in or None, tokens_cache=tokens_cached or None, tokens_out=tokens_out or None, ferramentas=calls or None,
     )
     if choice.finish_reason == "length":
         log.warning("Resposta cortada", detalhe=f"atingiu AI_MAX_TOKENS={AI_MAX_TOKENS}")
