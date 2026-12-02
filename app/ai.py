@@ -1,10 +1,10 @@
 import re
-from pathlib import Path
 from time import perf_counter
 
 from openai import AsyncOpenAI, BadRequestError
 
 import tools
+from agent_config import AGENT
 from config import AI_API_KEY, AI_BASE_URL, AI_EXTRA_BODY, AI_MAX_TOKENS, AI_MODEL, SENDER_NAME
 from log import elapsed_ms, get_logger
 
@@ -17,7 +17,7 @@ quando ela é nova. "[vídeo]", "[documento: ...]", "[figurinha]", "[localizaç�
 suportada]" você não consegue abrir; se o conteúdo importar, diga isso ao cliente e peça para ele escrever. \
 "[respondendo a: ...]" mostra a mensagem que o cliente citou. Respostas marcadas "[atendente humano]" foram escritas \
 por uma pessoa da empresa, não por você; mantenha o que ela disse."""
-INSTRUCTIONS = (Path(__file__).parent / "prompts" / "instructions.md").read_text(encoding="utf-8").rstrip() + "\n" + MARKERS
+INSTRUCTIONS = AGENT["instructions"].strip() + "\n" + MARKERS
 SENDER_PREFIX = re.compile(rf"^\s*\*?\[{re.escape(SENDER_NAME)}\]\*?[:\s]*") if SENDER_NAME else None
 
 client = AsyncOpenAI(base_url=AI_BASE_URL, api_key=AI_API_KEY, timeout=TIMEOUT)

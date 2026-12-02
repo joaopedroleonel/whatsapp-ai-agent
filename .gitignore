@@ -4,5 +4,5 @@ app/browser-profile/
 app/data/
 app/prompts/*
 !app/prompts/.gitkeep
-!app/prompts/tools.example.toml
+!app/prompts/agent.example.toml
 __pycache__/

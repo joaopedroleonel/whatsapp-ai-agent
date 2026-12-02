@@ -1,16 +1,14 @@
 import json
 import os
 import re
-import tomllib
-from pathlib import Path
 from time import perf_counter
 from urllib.parse import quote
 
 import httpx
 
+from agent_config import AGENT
 from log import elapsed_ms, get_logger
 
-TOOLS_FILE = Path(__file__).parent / "prompts" / "tools.toml"
 TIMEOUT = 10
 MAX_RESULT_CHARS = 4000
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
@@ -32,7 +30,7 @@ def with_env(value):
 
     def replace(match):
         if match.group(1) not in os.environ:
-            raise SystemExit(f"tools.toml usa ${{{match.group(1)}}}, mas essa variável não está no .env")
+            raise SystemExit(f"agent.toml usa ${{{match.group(1)}}}, mas essa variável não está no .env")
         return os.environ[match.group(1)]
 
     return ENV_VAR.sub(replace, value)
@@ -50,34 +48,30 @@ def validate(spec):
     name = spec.get("name", "?")
     for field in ("name", "description", "url"):
         if not spec.get(field):
-            raise SystemExit(f"tools.toml: ferramenta {name} sem '{field}'")
+            raise SystemExit(f"agent.toml: ferramenta {name} sem '{field}'")
     method = spec.setdefault("method", "GET").upper()
     if method not in METHODS:
-        raise SystemExit(f"tools.toml: método inválido em {name}: {method}")
+        raise SystemExit(f"agent.toml: método inválido em {name}: {method}")
     spec["method"] = method
     params = spec.setdefault("params", {})
     used = placeholders([spec["url"], spec.get("query", {}), spec.get("body", {}), spec.get("headers", {})])
     if unknown := used - params.keys():
-        raise SystemExit(f"tools.toml: {name} usa {sorted(unknown)} sem declarar em params")
+        raise SystemExit(f"agent.toml: {name} usa {sorted(unknown)} sem declarar em params")
     if optional_in_url := [p for p in placeholders(spec["url"]) if not params[p].get("required")]:
-        raise SystemExit(f"tools.toml: {name} usa {optional_in_url} na URL; esses params precisam de required = true")
+        raise SystemExit(f"agent.toml: {name} usa {optional_in_url} na URL; esses params precisam de required = true")
 
 
-def load(path=TOOLS_FILE):
-    if not path.is_file():
-        return {}
-    with open(path, "rb") as file:
-        specs = tomllib.load(file).get("tool", [])
+def load(specs):
     tools = {}
     for spec in specs:
         validate(spec)
         if spec["name"] in tools:
-            raise SystemExit(f"tools.toml: ferramenta repetida: {spec['name']}")
+            raise SystemExit(f"agent.toml: ferramenta repetida: {spec['name']}")
         tools[spec["name"]] = with_env(spec)
     return tools
 
 
-TOOLS = load()
+TOOLS = load(AGENT.get("tool", []))
 
 
 def definitions():

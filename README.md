@@ -12,9 +12,9 @@ https://github.com/user-attachments/assets/6828e377-2013-4b51-97e8-50ebd679c07f
 2. A cada ~2 segundos, procura conversas com o contador de mensagens não lidas. Espera um tempo aleatório (de 2 a 10 s) antes de abrir, como alguém que acabou de ver a notificação. Enquanto isso, a conversa continua não lida e as mensagens em sequência se acumulam.
 3. Chega na conversa pelo teclado (TAB e setas) e a abre com Enter.
 4. Lê as mensagens e separa as **não respondidas** (as do cliente depois da sua última mensagem).
-5. Envia para a IA, num único pedido, as instruções de `app/prompts/instructions.md`, o histórico da conversa e todas as mensagens pendentes juntas.
+5. Envia para a IA, num único pedido, as instruções de `app/prompts/agent.toml`, o histórico da conversa e todas as mensagens pendentes juntas.
 6. Digita a resposta tecla por tecla, como um teclado ABNT2: Shift para as maiúsculas e tecla morta para os acentos. O ritmo é humano (~5 caracteres/s, com pausas em espaços e pontuação). Depois aperta Enter. Travessões, reticências e aspas curvas viram `-`, `...` e aspas retas. Emojis entram como no seletor de emoji do Windows.
-   - **Mensagens de voz:** o agente aperta play (o navegador fica sempre mudo), e o cliente vê o áudio como ouvido. Áudios seguidos são emendados pelo próprio WhatsApp, então o agente só clica no primeiro e acompanha a reprodução até o fim. Depois de ouvir tudo, pega na memória do navegador os arquivos que o WhatsApp já carregou e transcreve com Whisper local (`faster-whisper`, na CPU). Essa leitura congela a página por uns 2 segundos, por isso é feita uma vez só, quando nada está tocando. Para a IA, o áudio chega como `[áudio] <transcrição>`; vale citar isso no `instructions.md`. Nenhum arquivo de áudio é gravado em disco. Só o modelo do Whisper é baixado, uma vez (~460 MB no `small`).
+   - **Mensagens de voz:** o agente aperta play (o navegador fica sempre mudo), e o cliente vê o áudio como ouvido. Áudios seguidos são emendados pelo próprio WhatsApp, então o agente só clica no primeiro e acompanha a reprodução até o fim. Depois de ouvir tudo, pega na memória do navegador os arquivos que o WhatsApp já carregou e transcreve com Whisper local (`faster-whisper`, na CPU). Essa leitura congela a página por uns 2 segundos, por isso é feita uma vez só, quando nada está tocando. Para a IA, o áudio chega como `[áudio] <transcrição>`. Nenhum arquivo de áudio é gravado em disco. Só o modelo do Whisper é baixado, uma vez (~460 MB no `small`).
    - **Imagens:** a imagem que o WhatsApp já mostra na conversa é lida da memória do navegador e enviada junto com o pedido para a IA, que consegue analisá-la (o modelo precisa aceitar imagens, como o Claude). Nada é gravado em disco, mas a imagem vai para o provedor de IA. Até 4 imagens novas por resposta; as antigas aparecem só como `[imagem]`.
    - **Outros tipos** chegam à IA só como aviso, sem o conteúdo: `[vídeo]`, `[documento: nome.pdf]`, `[figurinha]`, `[localização]`, `[contato: Nome]` e `[mensagem não suportada]`. Uma resposta citando outra mensagem chega como `[respondendo a: "…"] texto`. O agente explica essas marcações para a IA no prompt de sistema.
 7. Fica alguns segundos na conversa e lê de novo. Se o cliente mandou algo enquanto a resposta era gerada ou digitada, responde numa nova rodada (até 5 seguidas). Só fecha com Esc quando não sobra nada pendente, para nenhuma mensagem ficar vista e sem resposta.
@@ -90,37 +90,37 @@ BROWSER_PATH=C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
 BROWSER_PATH=C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe
 ```
 
-### 2. Instruções da IA
+### 2. Arquivo do agente (`agent.toml`)
 
-Crie o arquivo `app/prompts/instructions.md` com o prompt de sistema: quem é o atendente, as regras e as informações do seu negócio. A pasta `app/prompts/` fica fora do Git (só o `.gitkeep` e o `tools.example.toml` são versionados), então o seu prompt e as suas ferramentas não são publicados.
+As instruções da IA e as ferramentas ficam num arquivo só, `app/prompts/agent.toml`. Copie o exemplo e ajuste:
 
-Exemplo de estrutura:
+```bash
+cp app/prompts/agent.example.toml app/prompts/agent.toml
+```
 
-```markdown
+A pasta `app/prompts/` fica fora do Git (só o `.gitkeep` e o `agent.example.toml` são versionados), então o seu prompt e as suas ferramentas não são publicados.
+
+**Instruções (obrigatório):** o prompt de sistema, com quem é o atendente, as regras e as informações do seu negócio. Entre `'''` e `'''` o texto entra exatamente como está, então pode usar markdown e aspas à vontade:
+
+```toml
+instructions = '''
 # Atendente da Loja X
 
 Você é o assistente de atendimento da Loja X no WhatsApp.
 
 ## Regras
-- Responda só sobre a Loja X. Para outros assuntos, responda: "Só posso ajudar com assuntos da Loja X."
-- Use apenas as informações deste documento. Nunca invente preços ou condições.
-- Se não souber, diga: "Vou chamar alguém da equipe para te ajudar com isso."
-- Respostas curtas, de 1 a 4 frases, em tom de conversa de WhatsApp.
+- Responda só sobre a Loja X.
+- Use apenas as informações deste documento e das ferramentas. Nunca invente preços ou condições.
+- Respostas curtas, em tom de conversa de WhatsApp. Negrito com *um asterisco*.
 
 ## Produtos
-- Produto A: R$ 10,00 ...
-
-## Horários e contato
-...
+- Produto A: R$ 10,00
+'''
 ```
 
-### 3. Ferramentas (opcional)
+O agente acrescenta sozinho ao prompt a explicação das marcações (`[áudio]`, `[imagem]`, `[documento: …]`…), então você não precisa explicá-las.
 
-A IA pode chamar APIs do seu sistema durante o atendimento, para consultar um protocolo ou um pedido, abrir um chamado e assim por diante. As ferramentas são declaradas em `app/prompts/tools.toml`, sem programar:
-
-```bash
-cp app/prompts/tools.example.toml app/prompts/tools.toml
-```
+**Ferramentas (opcional):** a IA pode chamar APIs do seu sistema durante o atendimento, para consultar um protocolo ou um pedido, abrir um chamado e assim por diante. Cada bloco `[[tool]]` vira uma ferramenta:
 
 ```toml
 [[tool]]
@@ -139,7 +139,8 @@ required = true
 - `{param}` é trocado pelo valor escolhido pela IA. `${VARIAVEL}` vem do `.env` e nunca é enviado para a IA.
 - Para ferramentas que criam ou alteram algo (`method = "POST"`…), use `confirm = true`: a IA confirma os dados com o cliente antes de chamar.
 - No máximo 3 chamadas por resposta, 10 s por requisição, e respostas acima de 4000 caracteres são cortadas antes de voltar para a IA.
-- O exemplo completo, com todos os campos, está em `app/prompts/tools.example.toml`. Sem `tools.toml`, a IA funciona normalmente, sem ferramentas.
+- O exemplo completo, com todos os campos, está em `app/prompts/agent.example.toml`. Sem nenhum `[[tool]]`, a IA funciona normalmente, sem ferramentas.
+- Se o arquivo tiver um erro, como TOML inválido, parâmetro não declarado ou variável que falta no `.env`, o agente não inicia e diz o que está errado.
 
 ## Uso
 
@@ -216,11 +217,12 @@ app/
 ├── transcribe.py     # transcrição local com faster-whisper
 ├── media.py          # marca os tipos de mensagem e anexa as imagens ao pedido
 ├── store.py          # banco SQLite com o texto das conversas (app/data/agent.db)
+├── agent_config.py   # lê app/prompts/agent.toml (instruções e ferramentas)
 ├── ai.py             # monta as mensagens e chama a IA (com o laço de ferramentas)
-├── tools.py          # lê app/prompts/tools.toml e executa as requisições
+├── tools.py          # valida as ferramentas do agent.toml e executa as requisições
 ├── js/               # scripts executados dentro do WhatsApp Web
 │   └── selectors.js  # seletores da página, pelos rótulos de acessibilidade (ARIA)
-└── prompts/          # instructions.md (não versionado)
+└── prompts/          # agent.toml (não versionado) e agent.example.toml
 ```
 
 ## Limitações
