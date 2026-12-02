@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from openai import APIError
 
 import store
+from agent_config import IGNORE_LISTS
 from ai import reply
 from browser import start_whatsapp
 from config import AI_BASE_URL, AI_MODEL, SENDER_NAME
@@ -88,6 +89,21 @@ async def stop_browser(browser):
         await process.wait()
 
 
+def skip_listed(chats, ignored):
+    kept, now_ignored = [], set()
+    for chat in chats:
+        lists = [name for name in chat.get("lists", []) if name.strip().casefold() in IGNORE_LISTS]
+        if not lists:
+            kept.append(chat)
+            continue
+        now_ignored.add(chat["name"])
+        if chat["name"] not in ignored:
+            log.info("Conversa ignorada", chat=chat["name"], lista=lists)
+    ignored.intersection_update(now_ignored)
+    ignored.update(now_ignored)
+    return kept
+
+
 def next_due(chats, due_at):
     now = perf_counter()
     names = {c["name"] for c in chats}
@@ -117,12 +133,12 @@ async def main():
     last_purge = purge()
     browser, tab = await start_whatsapp()
     log.info("WhatsApp Web pronto", dica="feche o navegador ou aperte Ctrl+C para sair")
-    due_at = {}
+    due_at, ignored = {}, set()
     try:
         while not browser.stopped:
             if perf_counter() - last_purge > PURGE_INTERVAL:
                 last_purge = purge()
-            chats = await get_unread_chats(tab)
+            chats = skip_listed(await get_unread_chats(tab), ignored)
             log.debug("Verificação", nao_lidas=len(chats))
             chat = next_due(chats, due_at)
             if chat:

@@ -16,7 +16,11 @@ def read(path=AGENT_FILE):
         raise SystemExit(f"{path.name}: falta o texto em instructions = '''...'''")
     if not isinstance(data.get("extra_body", {}), dict):
         raise SystemExit(f"{path.name}: extra_body precisa ser uma tabela [extra_body]")
+    lists = data.setdefault("ignore_lists", [])
+    if not isinstance(lists, list) or not all(isinstance(name, str) for name in lists):
+        raise SystemExit(f'{path.name}: ignore_lists precisa ser uma lista de nomes, ex.: ignore_lists = ["Suporte"]')
     return data
 
 
 AGENT = read()
+IGNORE_LISTS = {name.strip().casefold() for name in AGENT["ignore_lists"] if name.strip()}

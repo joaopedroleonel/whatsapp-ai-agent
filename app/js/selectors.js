@@ -2,6 +2,7 @@ const SELECTORS = {
   chatRow: '[role="grid"] [role="row"]',
   rowName: '[role="gridcell"] span[title]',
   unreadBadge: '[aria-label*="não lida" i]',
+  listPill: '[role="group"] span[title]',
   selected: '[aria-selected="true"]',
   popup: '[role="dialog"], [aria-modal="true"]',
   message: '[role="row"] > [data-id]',

@@ -26,6 +26,10 @@ Você é a Ana, atendente virtual da Loja X no WhatsApp. A Loja X vende tênis e
 - Atendimento humano: segunda a sexta, das 9h às 18h.
 '''
 
+# ===== Listas ignoradas (opcional) =====
+# Contatos que estão nestas listas do WhatsApp Business não são respondidos (ex.: um atendente humano está cuidando).
+# ignore_lists = ["Suporte"]
+
 # ===== Parâmetros extras para o provedor de IA (opcional) =====
 # Vão junto em cada pedido. Precisa ficar ANTES dos blocos [[tool]]. Exemplo para o OpenRouter:
 # [extra_body]

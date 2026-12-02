@@ -5,5 +5,6 @@ return queryAll('chatRow').flatMap((row) => {
   return [{
     name: query('rowName', row)?.title,
     unread: count ? Number(count[0]) : 1,
+    lists: queryAll('listPill', row).map((pill) => pill.title),
   }];
 });

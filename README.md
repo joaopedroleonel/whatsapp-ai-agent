@@ -113,6 +113,12 @@ Você é o assistente de atendimento da Loja X no WhatsApp.
 
 O agente acrescenta sozinho ao prompt a explicação das marcações (`[áudio]`, `[imagem]`, `[documento: …]`…), então você não precisa explicá-las.
 
+**Contatos com um atendente humano (opcional):** coloque o contato numa lista do WhatsApp Business, como "Suporte", e o agente não responde mais ele. A conversa nem é aberta e continua não lida para o atendente. Para devolver o contato ao agente, tire-o da lista. As listas ignoradas ficam no `agent.toml`, antes de `[extra_body]` e dos blocos `[[tool]]`:
+
+```toml
+ignore_lists = ["Suporte"]
+```
+
 **Parâmetros extras do provedor (opcional):** o que estiver em `[extra_body]` vai junto em cada pedido para a IA. Precisa vir **antes** dos blocos `[[tool]]`. Exemplo para o OpenRouter, desligando o raciocínio e fixando o provedor (sem trocar de provedor se ele falhar):
 
 ```toml
@@ -213,6 +219,7 @@ Os logs saem no terminal, uma linha por evento, com campos `chave=valor`:
 - Todas as linhas de um mesmo atendimento têm o mesmo `chat` e `id`, o que facilita filtrar (`findstr id=7f3a` / `grep id=7f3a`).
 - `ms` é a duração da etapa. `rodadas` é quantas respostas foram enviadas no atendimento (mais de 1 quando o cliente escreveu de novo enquanto a resposta era digitada). `tokens_in`/`tokens_out` vêm do provedor, quando ele informa. `fim=length` indica resposta cortada pelo `AI_MAX_TOKENS`, e gera um aviso.
 - Áudios geram `Ouvindo áudio` (duração e se foi emendado pelo WhatsApp) e `Áudio transcrito` (tempo de transcrição). Se algo falhar, aparece `Áudio não transcrito`, e a IA recebe `[áudio sem transcrição]`.
+- Uma conversa não lida de um contato numa lista ignorada gera `Conversa ignorada` (com o nome da lista), uma vez por conversa.
 - Ferramentas geram `Ferramenta chamada` (nome, status HTTP e tempo) ou `Ferramenta falhou`. Os parâmetros e as respostas só aparecem em `DEBUG`. Quando houve ferramenta, `Resposta gerada` mostra `ferramentas=N`.
 - Imagens geram `Imagem anexada` (tamanho e dimensões). Se o modelo recusar a imagem, aparece `Imagem não aceita pela IA`, e o pedido é refeito só com o texto `[imagem]`. Um tipo de mensagem desconhecido gera `Mensagem de tipo desconhecido`.
 - Em `INFO` só aparecem metadados. O texto das mensagens dos clientes, das transcrições e das respostas da IA aparece **só em `DEBUG`**, junto com as execuções de JS e as verificações periódicas. Cuidado ao guardar ou compartilhar logs em `DEBUG`: são dados pessoais (LGPD).
