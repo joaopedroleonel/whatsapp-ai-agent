@@ -119,6 +119,12 @@ O agente acrescenta sozinho ao prompt a explicação das marcações (`[áudio]`
 ignore_lists = ["Suporte"]
 ```
 
+**Nomes nos áudios (opcional):** o Whisper não conhece o nome da sua marca e dos seus produtos, e costuma escrevê-los errado ("Retolink" no lugar de "Rietto Link"). Liste esses nomes em `hotwords`, também antes de `[extra_body]`, e ele passa a reconhecê-los, sem deixar a transcrição mais lenta:
+
+```toml
+hotwords = ["Minha Loja", "Produto A"]
+```
+
 **Parâmetros extras do provedor (opcional):** o que estiver em `[extra_body]` vai junto em cada pedido para a IA. Precisa vir **antes** dos blocos `[[tool]]`. Exemplo para o OpenRouter, desligando o raciocínio e fixando o provedor (sem trocar de provedor se ele falhar):
 
 ```toml

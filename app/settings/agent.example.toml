@@ -30,6 +30,10 @@ Você é a Ana, atendente virtual da Loja X no WhatsApp. A Loja X vende tênis e
 # Contatos que estão nestas listas do WhatsApp Business não são respondidos (ex.: um atendente humano está cuidando).
 # ignore_lists = ["Suporte"]
 
+# ===== Nomes nos áudios (opcional) =====
+# Nomes da marca e dos produtos que o Whisper deve reconhecer nas mensagens de voz.
+# hotwords = ["Minha Loja", "Produto A"]
+
 # ===== Parâmetros extras para o provedor de IA (opcional) =====
 # Vão junto em cada pedido. Precisa ficar ANTES dos blocos [[tool]]. Exemplo para o OpenRouter:
 # [extra_body]

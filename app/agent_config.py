@@ -19,8 +19,12 @@ def read(path=AGENT_FILE):
     lists = data.setdefault("ignore_lists", [])
     if not isinstance(lists, list) or not all(isinstance(name, str) for name in lists):
         raise SystemExit(f'{path.name}: ignore_lists precisa ser uma lista de nomes, ex.: ignore_lists = ["Suporte"]')
+    words = data.setdefault("hotwords", [])
+    if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
+        raise SystemExit(f'{path.name}: hotwords precisa ser uma lista de palavras, ex.: hotwords = ["Minha Loja"]')
     return data
 
 
 AGENT = read()
 IGNORE_LISTS = {name.strip().casefold() for name in AGENT["ignore_lists"] if name.strip()}
+HOTWORDS = ", ".join(word.strip() for word in AGENT["hotwords"] if word.strip()) or None

@@ -4,6 +4,7 @@ import os
 import threading
 from time import perf_counter
 
+from agent_config import HOTWORDS
 from config import WHISPER_MODEL
 from log import elapsed_ms, get_logger
 
@@ -32,7 +33,7 @@ def preload():
 
 
 def _transcribe(data):
-    segments, info = load_model().transcribe(io.BytesIO(data), language=LANGUAGE)
+    segments, info = load_model().transcribe(io.BytesIO(data), language=LANGUAGE, hotwords=HOTWORDS)
     return " ".join(s.text.strip() for s in segments).strip(), info.duration
 
 
