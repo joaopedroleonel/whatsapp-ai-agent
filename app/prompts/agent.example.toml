@@ -1,21 +1,98 @@
-# Copie para app/prompts/agent.toml e ajuste.
+# Copie para app/prompts/agent.toml e ajuste. Detalhes de cada campo no README.
 
+# ===== Instruções da IA (obrigatório) =====
+# O texto entre ''' entra exatamente como está (markdown, aspas e barras sem escape).
 instructions = '''
-Você é o atendente da Loja X no WhatsApp.
-Responda de forma curta e educada. Não invente preços nem prazos.
+# Atendente da Loja X
+
+Você é a Ana, atendente virtual da Loja X no WhatsApp. A Loja X vende tênis e roupas esportivas.
+
+## Como responder
+- Respostas curtas, de 1 a 4 frases, em tom de conversa.
+- Formatação do WhatsApp: *negrito* com um asterisco só, _itálico_ com sublinhado. Não use listas com hífen nem títulos.
+- Responda só sobre a Loja X. Para outros assuntos: "Só consigo ajudar com assuntos da Loja X."
+- Nunca invente preços, prazos ou estoque. Use as informações abaixo e as ferramentas.
+- Se não souber ou o cliente pedir uma pessoa: "Vou chamar alguém da equipe para te ajudar."
+
+## Quando usar as ferramentas
+- Cliente pergunta de um pedido: use consultar_pedido com o número.
+- Cliente pergunta preço, tamanho ou estoque: use buscar_produto.
+- Cliente relata defeito, troca ou problema na entrega: use abrir_protocolo, depois de confirmar os dados com ele.
+
+## Loja
+- Entrega para todo o Brasil; frete grátis acima de R$ 299.
+- Trocas em até 30 dias, com o produto sem uso.
+- Pagamento: Pix (5% de desconto), cartão em até 6x sem juros.
+- Atendimento humano: segunda a sexta, das 9h às 18h.
 '''
 
-# Opcional: parâmetros extras para o provedor de IA (ex.: OpenRouter sem raciocínio)
+# ===== Parâmetros extras para o provedor de IA (opcional) =====
+# Vão junto em cada pedido. Precisa ficar ANTES dos blocos [[tool]]. Exemplo para o OpenRouter:
 # [extra_body]
-# reasoning = { enabled = false }
+# reasoning = { enabled = false }                                      # desliga o raciocínio (mais rápido)
+# provider = { only = ["amazon-bedrock"], allow_fallbacks = false }    # fixa o provedor
 
-# Opcional: ferramentas que a IA pode chamar (todos os campos no README)
+# ===== Ferramentas (opcional) =====
+# Cada [[tool]] é uma API que a IA pode chamar. {param} é preenchido pela IA; ${VARIAVEL} vem do .env.
+
+# GET com o parâmetro na URL
 [[tool]]
 name = "consultar_pedido"
-description = "Consulta o status de um pedido pelo número."
+description = "Consulta o status, a transportadora e a previsão de entrega de um pedido pelo número."
 url = "https://api.minhaloja.com/pedidos/{numero}"
+headers = { Authorization = "Bearer ${LOJA_API_TOKEN}" }
 
 [tool.params.numero]
 type = "string"
-description = "Número do pedido"
+description = "Número do pedido, só os dígitos"
+required = true
+
+# GET com parâmetros de busca (?nome=...&tamanho=...), um deles opcional
+[[tool]]
+name = "buscar_produto"
+description = "Busca produtos pelo nome e mostra preço, tamanhos e estoque."
+method = "GET"
+url = "https://api.minhaloja.com/produtos"
+query = { nome = "{nome}", tamanho = "{tamanho}", categoria = "{categoria}" }
+headers = { Authorization = "Bearer ${LOJA_API_TOKEN}" }
+timeout = 15
+
+[tool.params.nome]
+type = "string"
+description = "Nome ou parte do nome do produto"
+required = true
+
+[tool.params.tamanho]
+type = "string"
+description = "Tamanho, se o cliente informou (ex.: 42, M)"
+
+[tool.params.categoria]
+type = "string"
+description = "Categoria do produto"
+enum = ["tenis", "roupa", "acessorio"]
+
+# POST que cria algo: confirm = true faz a IA confirmar com o cliente antes de chamar
+[[tool]]
+name = "abrir_protocolo"
+description = "Abre um protocolo de atendimento para troca, defeito ou problema na entrega."
+method = "POST"
+url = "https://api.minhaloja.com/protocolos"
+headers = { Authorization = "Bearer ${LOJA_API_TOKEN}", "Content-Type" = "application/json" }
+body = { pedido = "{pedido}", assunto = "{assunto}", descricao = "{descricao}", origem = "whatsapp" }
+confirm = true
+
+[tool.params.pedido]
+type = "string"
+description = "Número do pedido relacionado"
+required = true
+
+[tool.params.assunto]
+type = "string"
+description = "Tipo do problema"
+required = true
+enum = ["troca", "defeito", "entrega"]
+
+[tool.params.descricao]
+type = "string"
+description = "O problema, nas palavras do cliente"
 required = true
