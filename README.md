@@ -92,7 +92,7 @@ BROWSER_PATH=C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe
 
 ### 2. Instruções da IA
 
-Crie o arquivo `app/prompts/instructions.md` com o prompt de sistema: quem é o atendente, as regras e as informações do seu negócio. A pasta `app/prompts/` fica fora do Git (só o `.gitkeep` é versionado), então o seu prompt não é publicado.
+Crie o arquivo `app/prompts/instructions.md` com o prompt de sistema: quem é o atendente, as regras e as informações do seu negócio. A pasta `app/prompts/` fica fora do Git (só o `.gitkeep` e o `tools.example.toml` são versionados), então o seu prompt e as suas ferramentas não são publicados.
 
 Exemplo de estrutura:
 
